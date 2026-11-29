@@ -59,6 +59,7 @@
 <aside class="guest-bar" aria-label="Sans compte"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
 <script src="firebase-config.js"></script>
 <script src="store.js"></script>
+<script src="rugby-data.js"></script>
 <script src="semaine.js"></script>
 <script src="charge.js"></script>
 <script src="forme.js"></script>
@@ -165,7 +166,7 @@
     const T = TempoStore, items = [];
     const fmtDay = (d) => new Date(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const draft = T.get("carnet-fonte-draft");
-    if (draft && draft.dayName) items.push(["var(--c-muscu)", "Séance en cours", draft.dayName + " : " + (draft.exercises || []).length + " exercice" + ((draft.exercises || []).length > 1 ? "s" : ""), "carnet.html", "Reprendre la séance"]);
+    if (draft && draft.dayName) { const old = Date.now() - (draft.start || Date.now()) > 12 * 36e5; items.push(["var(--c-muscu)", old ? "Séance oubliée ?" : "Séance en cours", draft.dayName + (old ? ", commencée le " + fmtDay(draft.start) : " : " + (draft.exercises || []).length + " exercice" + ((draft.exercises || []).length > 1 ? "s" : "")), "carnet.html", old ? "L'enregistrer ou l'abandonner" : "Reprendre la séance"]); }
     const f = T.get("carnet-fonte-v1"), last = f && (f.sessions || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1))[0];
     if (!draft && last) items.push(["var(--c-muscu)", "Dernière séance de muscu", last.dayName + ", " + fmtDay(last.date), "carnet.html", "Ouvrir le carnet"]);
     const pl = T.get("tempo-plan-v1");

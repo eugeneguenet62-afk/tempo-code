@@ -107,14 +107,18 @@
         day.items.push({ k: "course", t: "Course du plan", sub: s.text, href: "carnet-course.html", planned: true, done: !!(PL.done && PL.done[day.date]) });
       });
     }
-    // Rugby (une fois la semaine réglée dans l'espace rugby)
-    const R = TS.get("tempo-rugby-v1");
+    // Rugby (une fois la semaine réglée dans l'espace rugby) : la même semaine type que la page Rugby
+    const R = TS.get("tempo-rugby-v1"), RD = window.TempoRugbyData;
     if (R && R.set) {
-      const club = Array.isArray(R.club) ? R.club : [];
+      const D = { poste: R.poste || "", match: R.match === undefined ? 5 : R.match, club: Array.isArray(R.club) ? R.club : [1, 3], period: R.period || "saison" };
       days.forEach((day) => {
         if (day.items.some((x) => x.k === "rugby" && x.done)) return;
-        if (R.match != null && R.period === "saison" && day.wd === R.match) day.items.push({ k: "rugby", t: "Match", sub: "Noter le match ensuite", href: "rugby.html#semaine", planned: true });
-        else if (club.includes(day.wd)) day.items.push({ k: "rugby", t: "Entraînement au club", sub: "+ 10 min de prévention", href: "rugby.html#semaine", planned: true });
+        if (RD && RD.planDay) {
+          const p = RD.planDay(D, day.wd);
+          if (!p || p.tag === "Repos") return;
+          day.items.push({ k: "rugby", t: p.title, sub: (p.J && p.J !== p.tag ? p.J + " · " : "") + p.tag, href: "rugby.html#semaine", planned: true });
+        } else if (D.match != null && D.period === "saison" && day.wd === D.match) day.items.push({ k: "rugby", t: "Match", sub: "Noter le match ensuite", href: "rugby.html#semaine", planned: true });
+        else if (D.club.includes(day.wd)) day.items.push({ k: "rugby", t: "Entraînement au club", sub: "+ 10 min de prévention", href: "rugby.html#semaine", planned: true });
       });
     }
     return days;

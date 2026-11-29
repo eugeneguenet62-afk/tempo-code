@@ -283,9 +283,12 @@
       const acc = TS && ((TS.get("carnet-fonte-v1") || {}).settings || {}).accueil;
       const runs = ((TS && TS.get("tempo-course-v1")) || {}).sessions || [];
       const since = dKey(addDays(new Date(), -28)), perWeek = runs.filter((r) => r.date >= since).length / 4;
-      const lv = acc && acc.run ? { 1: "rep", 2: "deb", 3: "int" }[acc.level] : perWeek >= 3.5 ? "conf" : perWeek >= 2 ? "int" : perWeek >= 1 ? "deb" : "rep";
+      // Fréquence des 4 dernières semaines, et plus longue sortie des 3 derniers mois (16 km ne font pas une « reprise »)
+      const since90 = dKey(addDays(new Date(), -90)), longest = runs.filter((r) => r.date >= since90).reduce((m, r) => Math.max(m, +r.dist || 0), 0);
+      const byFreq = perWeek >= 3.5 ? 3 : perWeek >= 2 ? 2 : perWeek >= 1 ? 1 : 0, byLong = longest >= 15 ? 2 : longest >= 8 ? 1 : 0;
+      const lv = acc && acc.run ? { 1: "rep", 2: "deb", 3: "int" }[acc.level] : ["rep", "deb", "int", "conf"][Math.max(byFreq, byLong)];
       level.value = lv || "deb";
-      goal.value = lv === "int" || lv === "conf" ? "10" : "5";
+      goal.value = lv === "int" || lv === "conf" ? "10" : "5"; // une sortie longue de 16 km → plan 10 km intermédiaire
       days.value = acc && acc.per ? Math.max(3, Math.min(6, acc.per)) : lv === "rep" || lv === "deb" ? 3 : 4;
     }
     raceIn.value = fp0 && fp0.raceDate ? fp0.raceDate : defaultRace(Math.round(num(weeks)) || 10);
@@ -322,7 +325,7 @@
       const fp = (x) => human(x) + "/km";
       const kmOf = (min) => Math.round((min * 60) / P.ef * 2) / 2;
       $("#r-paces").innerHTML = [
-        ["Endurance fondamentale (EF)", P.ef * 1.05, P.ef], ["Allure marathon / tempo", P.tempo, P.tempo],
+        ["Footing facile (endurance fondamentale)", P.ef * 1.05, P.ef], ["Allure marathon / tempo", P.tempo, P.tempo],
         ["Seuil", P.seuil, P.seuil], ["Fractionné (VMA)", P.vma, P.vma], ["Allure objectif " + G.name, race, race],
       ].map(([n, a, b]) => `<tr><td>${n}</td><td class="num">${a === b ? fp(a) : human(b) + " à " + fp(a)}</td></tr>`).join("");
       $("#r-goal").textContent = `${G.name} en ${human(T)} · ${N} semaines · ${D} séances/sem.`;

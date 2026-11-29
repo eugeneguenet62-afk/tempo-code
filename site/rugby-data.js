@@ -317,5 +317,86 @@
       notes: ["2 à 3 semaines de vraie coupure font du bien.", "Profitez-en pour travailler un point faible (mobilité, technique, gainage)."] },
   ];
 
-  window.TempoRugbyData = { COND, PREV, TECH, THEMES, WHO, PERIODS };
+  /* ---------- Semaine type (utilisée par rugby.js et par la page Programme) ---------- */
+  const FWD = ["pil", "tal", "l2", "l3a", "l3c"];
+  const group = (D) => (D.poste ? (FWD.includes(D.poste) ? "fwd" : "back") : "fwd");
+  const A = {
+    cond: (id, opt) => ({ k: "cond", id, opt }),
+    prev: (id, opt) => ({ k: "prev", id, opt }),
+    tech: (th, label) => ({ k: "tech", th, label }),
+    muscu: (label) => ({ k: "muscu", label }),
+    club: () => ({ k: "club" }),
+    match: () => ({ k: "match" }),
+    rest: (label) => ({ k: "rest", label }),
+    other: (label) => ({ k: "other", label }),
+  };
+  // Jour de la semaine (0 = lundi) → { tag, title, why, acts }
+  function planDay(D, w) {
+    const g = group(D), fwd = g === "fwd", club = D.club.includes(w);
+    const clubAct = club ? [A.club()] : [];
+    if (D.period === "saison" && D.match != null) {
+      const off = (w - D.match + 7) % 7; // jours après le match
+      const J = off === 0 ? "Match" : off <= 2 ? "J+" + off : "J-" + (7 - off);
+      if (off === 0) return { tag: "Match", J, title: "Jour de match", why: "Activation 1 h 30 avant le coup d'envoi, puis échauffement avec l'équipe. Notez votre match après coup pour suivre votre charge.", acts: [A.prev("pact"), A.match()] };
+      if (off === 1) return { tag: "Récup", J, title: "Récupération", why: "Bouger doucement aide à éliminer la fatigue du match. Pas de course intense, pas de musculation lourde.", acts: [A.prev("precup")] };
+      if (off === 2) return { tag: "Force", J, title: club ? "Entraînement et force" : "Force", why: "Le corps a récupéré du gros du match : c'est le meilleur jour de la semaine pour la séance de force.", acts: clubAct.concat([A.muscu("Séance de force (programme « Rugby : en saison », séance A)"), A.prev("pisch")]) };
+      if (off === 6) return { tag: "Léger", J, title: club ? "Mise en place" : "Repos ou activation", why: "Veille de match : rien de fatigant. Un peu de technique ou de vitesse très courte, sinon repos.", acts: club ? clubAct : [A.tech(fwd ? "touche" : "passe", fwd ? "10 min de technique (touche ou passes)" : "10 min de passes"), A.rest("Ou repos complet")] };
+      if (off === 5) return { tag: "Vitesse", J, title: club ? "Entraînement" : "Vitesse et technique", why: "Avant-veille : des efforts courts et vifs, du ballon, mais pas de fatigue.", acts: clubAct.concat(fwd ? [A.tech("ruck", "Technique ruck ou mêlée, 15 min"), A.prev("pnuq")] : [A.cond("cvit", "4 sprints seulement"), A.tech("pied", "Jeu au pied, 10 min")]) };
+      if (off === 4) return { tag: "Puissance", J, title: club ? "Entraînement et puissance" : "Puissance", why: "À J-3, une séance de muscu courte et explosive (sauts, épaulé, charges moyennes rapides), sans aller à l'échec.", acts: clubAct.concat([A.muscu("Séance de puissance (programme « Rugby : en saison », séance B)"), A.prev(fwd ? "pepa" : "padd")]) };
+      // off === 3 → J-4
+      return { tag: club ? "Club" : "Physique", J, title: club ? "Entraînement au club" : "Conditioning", why: club ? "L'entraînement du club suffit souvent. Ajoutez 10 min de prévention après." : "Le jour pour le travail physique intense : il reste assez de temps pour récupérer avant le match.", acts: club ? clubAct.concat([A.prev("ptronc")]) : [A.cond(fwd ? "cjeu" : "crsa"), A.prev("ptronc")] };
+    }
+    if (D.period === "pre") {
+      const P = [
+        { tag: "Force", title: "Force", acts: [A.muscu("Séance 1 du programme « Rugby : pré-saison »"), A.prev("pisch")] },
+        { tag: "Physique", title: "Endurance", acts: [A.cond("c3030"), A.tech(fwd ? "melee" : "passe")] },
+        { tag: "Puissance", title: "Puissance", acts: [A.muscu("Séance 2 du programme « Rugby : pré-saison »"), A.prev("pepa")] },
+        { tag: "Physique", title: "Intermittent", acts: [A.cond("c1515"), A.prev("padd")] },
+        { tag: "Force", title: "Force et prévention", acts: [A.muscu("Séance 3 du programme « Rugby : pré-saison »"), A.prev(fwd ? "pnuq" : "pchev")] },
+        { tag: "Physique", title: "Sprints et jeu", acts: [A.cond(fwd ? "cjeu" : "crsa"), A.tech(fwd ? "ruck" : "feinte")] },
+        { tag: "Repos", title: "Repos", acts: [A.rest("Repos complet, ou une activité douce (vélo, natation)")] },
+      ][w];
+      if (club && P.tag !== "Repos") P.acts = clubAct.concat(P.acts.filter((a) => a.k !== "cond"));
+      return Object.assign({ J: "", why: "Pré-saison : on construit. Gardez au moins un jour entre deux séances de jambes lourdes." }, P);
+    }
+    if (D.period === "treve") {
+      const P = [
+        { tag: "Repos", title: "Repos actif", acts: [A.prev("precup")] },
+        { tag: "Force", title: "Force", acts: [A.muscu("Séance de force (programme « Rugby : pré-saison »)"), A.prev("pisch")] },
+        { tag: "Physique", title: "Intermittent", acts: [A.cond("c1515")] },
+        { tag: "Force", title: "Force et prévention", acts: [A.muscu("Deuxième séance de force"), A.prev("padd")] },
+        { tag: "Physique", title: "Sprints répétés", acts: [A.cond("crsa"), A.prev("ptronc")] },
+        { tag: "Technique", title: "Technique", acts: [A.tech(fwd ? "ruck" : "passe")] },
+        { tag: "Repos", title: "Repos", acts: [A.rest("Repos complet")] },
+      ][w];
+      if (club && P.tag !== "Repos") P.acts = clubAct.concat(P.acts);
+      return Object.assign({ J: "", why: "Trêve : récupérez d'abord, puis remettez du volume pour la reprise." }, P);
+    }
+    if (D.period === "inter") {
+      const P = [
+        { tag: "Autre", title: "Autre sport", acts: [A.other("Vélo, natation, tennis… ce qui vous fait plaisir, 45 min")] },
+        { tag: "Force", title: "Musculation légère", acts: [A.muscu("Une séance légère (programme « À la maison » par exemple)"), A.prev("pepa")] },
+        { tag: "Repos", title: "Repos", acts: [A.rest("Repos")] },
+        { tag: "Physique", title: "Endurance", acts: [A.cond("c3030")] },
+        { tag: "Mobilité", title: "Mobilité", acts: [A.prev("precup"), A.prev("ptronc")] },
+        { tag: "Autre", title: "Autre sport", acts: [A.other("Une activité en extérieur")] },
+        { tag: "Repos", title: "Repos", acts: [A.rest("Repos")] },
+      ][w];
+      return Object.assign({ J: "", why: "Intersaison : coupez avec le rugby, gardez une base, soignez les petits bobos." }, P);
+    }
+    // En saison sans jour de match connu
+    const P = [
+      { tag: "Récup", title: "Récupération", acts: [A.prev("precup")] },
+      { tag: "Force", title: "Force", acts: [A.muscu("Séance A du programme « Rugby : en saison »"), A.prev("pisch")] },
+      { tag: "Physique", title: "Conditioning", acts: [A.cond(fwd ? "cjeu" : "crsa")] },
+      { tag: "Puissance", title: "Puissance", acts: [A.muscu("Séance B du programme « Rugby : en saison »"), A.prev("padd")] },
+      { tag: "Léger", title: "Technique", acts: [A.tech(fwd ? "ruck" : "passe")] },
+      { tag: "Repos", title: "Repos", acts: [A.rest("Repos")] },
+      { tag: "Repos", title: "Repos", acts: [A.rest("Repos")] },
+    ][w];
+    if (club && P.tag !== "Repos") P.acts = clubAct.concat(P.acts.filter((a) => a.k !== "cond"));
+    return Object.assign({ J: "", why: "Indiquez votre jour de match pour une semaine calée dessus." }, P);
+  }
+
+  window.TempoRugbyData = { COND, PREV, TECH, THEMES, WHO, PERIODS, planDay };
 })();

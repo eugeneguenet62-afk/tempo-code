@@ -361,6 +361,7 @@ html .rg-stage .rg-px.l { width: min(58vw, 210px); }
 }
 
 /* ---------- Carnet de séances ---------- */
+html #carnet .stale-act { display: flex; gap: 8px; }
 /* Carnet : programme sur mesure */
 html #carnet .cp-src, html #carnet .cp-w, html #carnet .cp-t { font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 500; }
 html #carnet .cp-t { color: var(--muted); }
