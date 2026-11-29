@@ -1,6 +1,6 @@
 /* Tempo hors connexion : les pages et les fichiers de l'application sont gardés en cache.
    Les pages se mettent à jour dès que le réseau est là ; l'API (comptes, carnets) n'est jamais mise en cache. */
-const VERSION = "tempo-v29-menu";
+const VERSION = "tempo-v30-cache";
 const CORE = [
   "./", "index.html", "allure.html", "plan-entrainement.html", "carnet-course.html", "musculation.html", "carnet.html",
   "zones-cardiaques.html", "calories.html", "compte.html", "confidentialite.html", "mentions-legales.html", "apropos.html", "multisport.html", "bienvenue.html", "programme.html", "progres.html", "404.html",
@@ -31,7 +31,8 @@ self.addEventListener("fetch", (e) => {
 
   // Pages : réseau d'abord, cache si hors connexion
   if (req.mode === "navigate" || req.headers.get("accept")?.includes("text/html") || /\.(css|js)$/.test(url.pathname)) {
-    e.respondWith(fetch(req).then((res) => {
+    // « no-cache » : le navigateur revérifie auprès du serveur (sinon il resservait jusqu'à 4 h un ancien labo.css)
+    e.respondWith((req.mode === "navigate" ? fetch(req) : fetch(req, { cache: "no-cache" })).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;
     }).catch(async () => (await caches.match(req, { ignoreSearch: true })) || caches.match(/\.(css|js)$/.test(url.pathname) ? req : "index.html")));
