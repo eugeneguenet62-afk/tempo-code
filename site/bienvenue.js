@@ -66,15 +66,17 @@
 
   /* ---------- Programme selon les réponses ---------- */
   function program(A) {
-    const lv = A.level, bonus = A.bonus || 0, gym = A.place === "salle", run = A.goal === "courir" || A.place === "dehors";
-    const reps = (k, add = 0) => Object.assign({}, EX[k], EX[k].reps ? { reps: Math.max(4, EX[k].reps + (lv - 1) * 2 + add + bonus * 2) } : {}, EX[k].sec && EX[k].sec <= 60 ? { sec: Math.max(10, EX[k].sec + (lv - 1) * 10 + bonus * 5) } : {});
+    const lv = A.level, bonus = A.bonus || 0, wk = Math.max(1, Math.min(4, A.week || 1)), up = [0, 2, 3, 4][wk - 1], gym = A.place === "salle", run = A.goal === "courir" || A.place === "dehors";
+    const reps = (k, add = 0) => Object.assign({}, EX[k], EX[k].reps ? { reps: Math.max(4, EX[k].reps + (lv - 1) * 2 + add + bonus * 2 + up) } : {}, EX[k].sec && EX[k].sec <= 60 ? { sec: Math.max(10, EX[k].sec + (lv - 1) * 10 + bonus * 5 + up * 5) } : {});
     const sets = lv === 3 ? 4 : 3;
     const S = (title, list) => ({ title, items: list.map((x) => Object.assign({ sets: x.sec > 60 || x.intervals ? 1 : sets }, x)) });
     let sessions;
     if (run) {
       // Marche / course : de 1 min à 3 min de course selon le niveau, 6 fois
       const runMin = lv === 1 ? 1 : lv === 2 ? 2 : 4, walkMin = lv === 3 ? 1 : 2, rounds = Math.max(4, (lv === 3 ? 5 : 6) + bonus);
-      const rw = Object.assign({}, EX.runwalk, { rounds, runSec: runMin * 60, walkSec: walkMin * 60, sub: `${rounds} fois : ${runMin} min de course, ${walkMin} min de marche` });
+      // Progression sur 4 semaines : 30 s de course en plus chaque semaine
+      const runSec = runMin * 60 + (wk - 1) * 30, mn = (x) => (x % 60 ? Math.floor(x / 60) + " min " + (x % 60) : x / 60 + " min");
+      const rw = Object.assign({}, EX.runwalk, { rounds, runSec, walkSec: walkMin * 60, sub: `${rounds} fois : ${mn(runSec)} de course, ${walkMin} min de marche` });
       const renfo = gym ? [reps("legpress"), reps("legcurl"), reps("plank")] : [reps("squat"), reps("lunge"), reps("kneeplank")];
       sessions = [
         S(lv === 1 ? "Premiers pas en courant" : "Course en alternance", [EX.warmrun, rw, EX.cool]),
@@ -98,7 +100,7 @@
         S("Haut du corps et gainage", [EX.warm, reps(push), reps("birddog"), reps(core), ...cardio, EX.cool]),
       ];
     }
-    return { sessions, min: MIN[lv], run };
+    return { sessions, min: MIN[lv], run, week: wk };
   }
 
   // Jours prévus cette semaine, à partir d'aujourd'hui : bien espacés
@@ -116,7 +118,8 @@
   const ACC = (() => { const F = TS.get("carnet-fonte-v1") || {}; return (F.settings || {}).accueil || null; })();
   const again = !!(ACC && /#seance/.test(location.hash));
   const wanted = again ? decodeURIComponent((location.hash.match(/#seance=(.+)$/) || [])[1] || "") : ""; // séance demandée par son nom (depuis le carnet)
-  if (again) { Object.assign(st, { goal: ACC.goal, level: ACC.level, per: ACC.per, place: ACC.place, bonus: ACC.bonus || 0, step: 4 }); history.replaceState(null, "", location.pathname); }
+  const weekOf = (start) => { if (!start) return 1; const d = Math.floor((new Date(dk(new Date()) + "T12:00") - new Date(start + "T12:00")) / 864e5); return Math.max(1, Math.floor(d / 7) + 1); };
+  if (again) { Object.assign(st, { goal: ACC.goal, level: ACC.level, per: ACC.per, place: ACC.place, bonus: ACC.bonus || 0, week: Math.min(4, weekOf(ACC.start)), step: 4 }); history.replaceState(null, "", location.pathname); }
   const idxNow = () => {
     if (!again || !ACC) return 0;
     if (wanted) { const i = program(st).sessions.findIndex((x) => x.title === wanted); if (i >= 0) return i; }
@@ -165,13 +168,13 @@
       const plan = again && ACC.days ? [0, 1, 2, 3, 4, 5, 6].filter((o) => o === 0 || ACC.days.includes((new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay() + 6) % 7)) : plannedDays(st.per);
       const nextDays = plan.slice(1).map((o) => DAYS[new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay()]);
       const place = PLACES.find((p) => p.id === st.place);
-      const dose = (x) => (x.intervals ? `${x.rounds} × ${x.runSec / 60} min de course` : x.sec ? (x.sets > 1 ? `${x.sets} fois ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} fois ${x.reps}`);
+      const dose = (x) => (x.intervals ? `${x.rounds} × ${x.runSec % 60 ? Math.floor(x.runSec / 60) + " min " + (x.runSec % 60) : x.runSec / 60 + " min"} de course` : x.sec ? (x.sets > 1 ? `${x.sets} fois ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} fois ${x.reps}`);
       h = `<section class="bv-screen bv-ready">
         <div class="bv-date">${esc(now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" }))}</div>
         <h1 class="bv-h2">${again ? "Votre séance du jour." : "Votre programme est prêt."}</h1>
         <p class="bv-lead">${st.per} séances par semaine, ${esc(place ? place.t.toLowerCase() : "")}. ${again ? "C'est parti quand vous voulez." : "On commence aujourd'hui ?"}</p>
         <article class="bv-card">
-          <div class="bv-cardh"><div><span class="bv-eyebrow">Aujourd'hui · séance ${idxNow() + 1}</span><h2>${esc(first.title)}</h2><small>${st.place === "salle" ? "Machines guidées" : P.run ? "En extérieur" : "Sans matériel"} · ${st.level === 1 ? "facile" : st.level === 2 ? "modéré" : "soutenu"}</small></div><span class="bv-min">${P.min} min</span></div>
+          <div class="bv-cardh"><div><span class="bv-eyebrow">Semaine ${Math.min(4, st.week || 1)} sur 4 · séance ${idxNow() + 1}</span><h2>${esc(first.title)}</h2><small>${st.place === "salle" ? "Machines guidées" : P.run ? "En extérieur" : "Sans matériel"} · ${st.level === 1 ? "facile" : st.level === 2 ? "modéré" : "soutenu"}</small></div><span class="bv-min">${P.min} min</span></div>
           <ul class="bv-exl">${first.items.map((x) => `<li>${px(x.px, "s", x.mu, x.mu2)}<span>${esc(x.n)}</span><span class="bv-dose">${esc(dose(x))}</span></li>`).join("")}</ul>
           <button type="button" class="bv-cta" data-b="go">${ic('<path d="M8 5l11 7-11 7z"/>')}C'est parti</button>
         </article>
@@ -313,6 +316,7 @@
       ${R.P.run ? `<label class="bv-card bv-dist"><b>Distance estimée</b><small>Calculée d'après vos temps de course et de marche. Corrigez-la si votre montre indique autre chose.</small><span class="bv-inp"><input id="bv-km" inputmode="decimal" value="${String(estKm()).replace(".", ",")}" aria-label="Distance en kilomètres"> km</span></label>` : ""}
       <div class="bv-card"><b>Comment c'était ?</b><div class="bv-feel" role="group" aria-label="Ressenti">${[["facile", "Facile"], ["bien", "Juste bien"], ["dur", "Difficile"]].map(([v, l]) => `<button type="button" data-b="feel" data-v="${v}" aria-pressed="${(R.feel || "bien") === v}">${l}</button>`).join("")}</div>
         <p class="bv-small">Tempo ajuste la prochaine séance selon votre réponse.</p></div>
+      ${cycleCard()}${profileCard()}
       ${signed ? `<div class="bv-foot"><button type="button" class="bv-cta" data-b="save" data-go="carnet">Voir ma semaine</button></div>`
         : `<div class="bv-card bv-acc"><b>Gardez cette séance et vos progrès</b><p class="bv-small">Un compte gratuit, en 30 secondes. Retrouvez tout sur votre téléphone et votre ordinateur. Sans compte, elle sera effacée à la fermeture du site.</p>
           <button type="button" class="bv-cta light" data-b="google">${GLOGO}Continuer avec Google</button>
@@ -325,6 +329,22 @@
   }
   const GLOGO = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 
+  /** Fin du cycle de 4 semaines : monter d'un niveau ou recommencer. */
+  function cycleCard() {
+    if (!ACC || weekOf(ACC.start) < 4) return "";
+    const top = (ACC.level || 1) >= 3;
+    return `<div class="bv-card bv-cycle"><b>Quatre semaines bouclées, ou presque</b><p class="bv-small">${top ? "Vous êtes au niveau le plus soutenu : Tempo peut relancer un cycle un peu plus dur." : "Vous avez pris le rythme. Le niveau au-dessus vous attend, avec des séances un peu plus longues."}</p>
+      <div class="bv-feel bv-two" role="group" aria-label="Suite du programme">${[["up", top ? "Un cycle plus dur" : "Passer au niveau au-dessus"], ["again", "Refaire ce cycle"]].map(([v, l]) => `<button type="button" data-b="cycle" data-v="${v}" aria-pressed="${R.cycle === v}">${l}</button>`).join("")}</div></div>`;
+  }
+  /** Profil : demandé ici, à la fin d'une séance, plutôt qu'un formulaire avant de commencer. */
+  function profileCard() {
+    const P = TS.profile ? TS.profile() : {};
+    if (P.age && P.cm && P.kg && P.sex) return "";
+    const f = (id, label, unit, ph, v) => `<label class="bv-pf"><span>${label}</span><span class="bv-inp"><input id="${id}" inputmode="numeric" placeholder="${ph}" value="${v || ""}" aria-label="${label}"> ${unit}</span></label>`;
+    return `<div class="bv-card bv-prof"><b>Pour des conseils à votre mesure</b><p class="bv-small">Facultatif. Tempo s'en sert pour vos besoins en repas et vos calories. Modifiable à tout moment dans « Mon profil ».</p>
+      <div class="bv-feel bv-two" role="group" aria-label="Sexe">${[["h", "Homme"], ["f", "Femme"]].map(([v, l]) => `<button type="button" data-b="sex" data-v="${v}" aria-pressed="${(R.sex || P.sex) === v}">${l}</button>`).join("")}</div>
+      <div class="bv-pfs">${f("bv-age", "Âge", "ans", "45", P.age)}${f("bv-cm", "Taille", "cm", "175", P.cm)}${f("bv-kg", "Poids", "kg", "78", P.kg)}</div></div>`;
+  }
   /** Distance estimée : course douce (7,5 à 9,5 km/h selon le niveau) et marche rapide (5,5 km/h). */
   function estKm() {
     const v = { 1: 7.5, 2: 8, 3: 9.5 }[st.level] || 8;
@@ -366,6 +386,18 @@
         exercises: done.map((l) => { const e = toEx(l.x); return Object.assign({ exId: e.id, name: e.name, muscle: e.muscle }, l.x.sec ? { mode: "time", sets: l.sets.map((s) => ({ kg: 0, sec: s.sec })) } : { sets: l.sets.map((s) => ({ kg: 0, reps: s.reps })) }); }),
       });
     }
+    // Profil (si la personne l'a rempli)
+    if (TS.setProfile && $(".bv-prof")) {
+      const num = (id) => { const v = parseFloat(String(($("#" + id) || {}).value || "").replace(",", ".")); return v > 0 ? String(v) : ""; };
+      const P0 = (TS.profile && TS.profile().raw) || {}, patch = {};
+      if (R.sex) patch["n-sex"] = R.sex;
+      [["n-age", "bv-age"], ["n-cm", "bv-cm"], ["n-kg", "bv-kg"]].forEach(([k, id]) => { const v = num(id); if (v) patch[k] = v; });
+      if (Object.keys(patch).length) {
+        if (!P0["n-act"]) patch["n-act"] = st.level === 1 ? "1.3" : st.per >= 4 ? "1.55" : "1.375";
+        if (!P0["n-goal"]) patch["n-goal"] = st.goal === "poids" ? "cut" : st.goal === "muscle" ? "bulk" : "keep";
+        TS.setProfile(patch);
+      }
+    }
     // La semaine type : jours choisis, ordre des séances, progression selon le ressenti
     const prev = settings.accueil || {};
     const same = prev.goal === st.goal && prev.level === st.level && prev.place === st.place && prev.per === st.per;
@@ -378,6 +410,12 @@
       bonus: Math.max(-2, Math.min(4, (same ? prev.bonus || 0 : 0) + (feel === "facile" ? 1 : feel === "dur" ? -1 : 0))),
       start: prev.start || dk(now),
     };
+    // Fin de cycle : niveau au-dessus (ou cycle plus dur), ou même cycle recommencé
+    if (R.cycle) {
+      const a = settings.accueil, tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+      if (R.cycle === "up") { if (a.level < 3) { a.level++; a.bonus = 0; } else a.bonus = Math.min(4, a.bonus + 2); }
+      a.start = dk(tomorrow); a.n = 0;
+    }
     if (!settings.jours) settings.jours = settings.accueil.days;
     settings.goal = st.per;
     TS.set("carnet-fonte-v1", Object.assign({}, F, { program, sessions, body: F.body || [], settings }));
@@ -410,6 +448,7 @@
       toast("Touchez encore la croix pour quitter la séance");
       setTimeout(() => { delete b.dataset.sure; }, 3000);
     }
+    else if (a === "cycle" || a === "sex") { R[a] = b.dataset.v; b.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
     else if (a === "feel") { R.feel = b.dataset.v; app.querySelectorAll('[data-b="feel"]').forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }
     else if (a === "save") { save(); location.href = "programme.html"; }
     else if (a === "save-link") { save(); }

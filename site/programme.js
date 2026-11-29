@@ -15,7 +15,7 @@
     const out = [];
     const nS = (F.sessions || []).length;
     out.push({ c: "var(--c-muscu)", k: "Musculation", t: P.length ? P.map((d) => d.name).join(" · ") : nS ? nS + " séance" + (nS > 1 ? "s" : "") + " notée" + (nS > 1 ? "s" : "") : "Pas encore de séances",
-      s: !P.length && nS ? "Enregistrez vos séances habituelles dans « Programme » du carnet : elles apparaîtront dans votre semaine" : A ? (A.run ? "Le renforcement de votre semaine de course, guidé pas à pas" : `${A.per} séances par semaine, guidées pas à pas`) : P.length ? "Votre rotation, dans l'ordre" : "Choisissez un programme tout prêt ou décrivez ce que vous voulez travailler",
+      s: A && A.start ? `Semaine ${Math.min(4, Math.max(1, Math.floor((new Date(SW.dk(new Date()) + "T12:00") - new Date(A.start + "T12:00")) / 864e5 / 7) + 1))} sur 4 · ` + (A.run ? "le renforcement de votre semaine de course" : `${A.per} séances par semaine, guidées`) : !P.length && nS ? "Enregistrez vos séances habituelles dans « Programme » du carnet : elles apparaîtront dans votre semaine" : A ? (A.run ? "Le renforcement de votre semaine de course, guidé pas à pas" : `${A.per} séances par semaine, guidées pas à pas`) : P.length ? "Votre rotation, dans l'ordre" : "Choisissez un programme tout prêt ou décrivez ce que vous voulez travailler",
       href: P.length || nS ? "carnet.html#programme" : "carnet.html", cta: P.length ? "Modifier" : nS ? "Organiser" : "Choisir" });
     const plan = PL && Array.isArray(PL.weeks) && PL.raceDate >= today;
     if (A && A.run && !plan) out.push({ c: "var(--c-course)", k: "Course à pied", t: "Course en alternance", s: `Marche et course douce, guidées pas à pas. Pour viser une course datée, créez un plan.`, href: "bienvenue.html#seance", cta: "Prochaine séance" });

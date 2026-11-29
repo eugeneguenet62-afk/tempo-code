@@ -594,6 +594,13 @@ html .bv-inp { display: flex; align-items: center; gap: 8px; font-family: var(--
 html .bv-inp input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: 500 16px var(--mono); }
 html .bv-inp input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 html .bv-acc { text-align: center; }
+html .bv-two { grid-template-columns: 1fr 1fr; }
+html .bv-two button { padding: 8px 10px; line-height: 1.25; }
+html .bv-pfs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html .bv-pf { display: grid; gap: 5px; }
+html .bv-pf > span:first-child { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+html .bv-pf .bv-inp { font-size: 12px; gap: 5px; }
+html .bv-pf input { height: 42px; padding: 0 8px; text-align: center; }
 html .bv-acc .bv-link { justify-self: center; }
 html .bv-toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 10px; background: #0d0f15; color: var(--ink); font-size: 14px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 18px 40px -16px rgba(0, 0, 0, .9); z-index: 50; }
 html .bv-toast[hidden] { display: none; }
@@ -698,6 +705,11 @@ html.has-day #today-title { display: none; }
 
 /* ---------- Affichage simple (débutant) : indicateurs avancés masqués ---------- */
 html.simple .adv, html.simple .m-charge, html.simple .h-tools a[href="tests.html"] { display: none; }
+/* Accueil en affichage simple : la séance du jour et la semaine, rien d'autre */
+html.simple .h-quick, html.simple .h-forme, html.simple .h-bilan, html.simple .h-tools, html.simple #h-week, html.simple .h-app { display: none; }
+html .h-sw { margin-top: 14px; display: grid; gap: 10px; }
+html .h-sw h3 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
+html:not(.simple) .h-sw, html .h-sw[hidden] { display: none; }
 
 /* ---------- Nutrition ---------- */
 html .n-item > span:last-child, html .n-mk { font-family: var(--mono); font-variant-numeric: tabular-nums; }
