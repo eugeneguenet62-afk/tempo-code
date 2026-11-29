@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js');try{var a=localStorage.getItem('tempo-account');if(!a||a==='null')document.documentElement.classList.add('guest')}catch(e){}</script>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/compte.html*"}}]},"eagerness":"moderate"}]}</script>
-<script>try{var r=0,K=["carnet-fonte-v1","tempo-course-v1","tempo-multi-v1","tempo-food-v1"],a=localStorage.getItem("tempo-account");if(a&&a!=="null"){r=1;document.documentElement.classList.add("signed-in")}K.forEach(function(k){var v=sessionStorage.getItem(k)||localStorage.getItem(k);if(v&&v.indexOf('"id"')>-1)r=1});if(r)document.documentElement.classList.add("ret")}catch(e){}</script>
+<script>try{var r=0,K=["carnet-fonte-v1","tempo-course-v1","tempo-multi-v1","tempo-food-v1"],a=localStorage.getItem("tempo-account");if(a&&a!=="null"){r=1;document.documentElement.classList.add("signed-in")}K.forEach(function(k){var v=sessionStorage.getItem(k)||localStorage.getItem(k);if(v&&v.indexOf('"id"')>-1)r=1});if(r)document.documentElement.classList.add("ret");var f=sessionStorage.getItem("carnet-fonte-v1")||localStorage.getItem("carnet-fonte-v1");if(f&&(f.indexOf('"accueil"')>-1||f.indexOf('"sessions":[{')>-1))document.documentElement.classList.add("has-day")}catch(e){}</script>
 <link rel="stylesheet" href="labo.css">
 </head>
 <body data-bg="accueil">
@@ -51,7 +51,7 @@
   </nav>
 </div></header>
 <nav class="gnav" aria-label="Navigation principale"><a href="index.html" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Aujourd'hui</span></a><a href="programme.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>Programme</span></a><a href="nutrition.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2.2 1.4-3.5 4-3.5 7.5 0 1.7.9 2.5 2 2.5h1.5"/></svg><span>Repas</span></a><a href="progres.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V8M16 20v-5M21 20H3"/><path d="M4 9l6-5 6 5 5-4"/></svg><span>Progrès</span></a></nav>
-<aside class="guest-bar" aria-label="Mode essai"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
+<aside class="guest-bar" aria-label="Sans compte"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
 <script src="firebase-config.js"></script>
 <script src="store.js"></script>
 <script src="semaine.js"></script>
@@ -62,7 +62,7 @@
 <main class="home">
   <section class="h-hero wrap">
     <div class="h-copy">
-      <h1 class="h-title">Courez.<br>Soulevez.<br>Progressez.</h1>
+      <h1 class="h-title">Courez.<br> Soulevez.<br> Progressez.</h1>
       <p class="h-lead">Notez vos séances, vos sorties, vos autres sports et vos repas. Tempo vous montre vos progrès.</p>
       <div class="h-ctas">
         <a class="h-btn h-btn-muscu h-day-go" id="h-go" href="programme.html" hidden>Ma séance du jour</a>
@@ -79,7 +79,7 @@
       <div class="h-tile h-tile-lift"><img src="img/home/squat-peak.webp" alt="" width="480" height="480"></div>
       <div class="h-chip h-chip-1"><small>Exemple · aujourd'hui</small><b>25 min, sans matériel</b></div>
       <div class="h-chip h-chip-2"><small>Exemple · cette semaine</small><b>2 séances sur 3</b></div>
-      <div class="h-chip h-chip-3"><small>Exemple · régularité</small><b>4 semaines d'affilée</b></div>
+      <div class="h-chip h-chip-3"><small>Exemple · régularité</small><b>4 semaines de suite</b></div>
     </div>
   </section>
 
@@ -105,9 +105,9 @@
   <section class="h-steps wrap" aria-labelledby="steps-title">
     <h2 id="steps-title">Comment ça marche</h2>
     <ol>
-      <li><b>Renseignez votre profil</b><span>Une seule fois : tout s'adapte à vous.</span><a href="compte.html#profil">Remplir mon profil</a></li>
-      <li><b>Notez ce que vous faites</b><span>Séances, sorties, sports et repas, en quelques touches.</span><a href="carnet.html">Ouvrir le carnet de séances</a></li>
-      <li><b>Regardez vos progrès</b><span>Records, courbes et bilan de la semaine.</span><a href="calories.html#sport">Voir mes calories en sport</a></li>
+      <li><b>Répondez à trois questions</b><span>Votre objectif, votre niveau et votre temps : moins d'une minute, sans inscription.</span><a href="bienvenue.html">Commencer</a></li>
+      <li><b>Faites votre séance guidée</b><span>Chaque exercice est animé, le chrono gère les repos. Tempo prépare la suite.</span><a href="programme.html">Voir le programme</a></li>
+      <li><b>Regardez vos progrès</b><span>Régularité, records, kilomètres : tout se remplit tout seul.</span><a href="progres.html">Voir mes progrès</a></li>
     </ol>
   </section>
 
@@ -269,7 +269,7 @@
 
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans compte : rien n'est gardé après la visite. Avec un compte gratuit, vos carnets sont enregistrés et vous les retrouvez sur tous vos appareils.</p></div>
+    <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans inscription. Avec un compte gratuit, vos séances sont gardées et vous les retrouvez sur tous vos appareils.</p></div>
     <nav aria-label="Tempo"><b>Tempo</b><a href="index.html">Aujourd'hui</a><a href="programme.html">Programme</a><a href="nutrition.html">Repas</a><a href="progres.html">Progrès</a><a href="bienvenue.html">Première séance guidée</a></nav>
     <nav aria-label="Mes carnets"><b>Mes carnets</b><a href="carnet.html">Musculation</a><a href="carnet-course.html">Course à pied</a><a href="plan-entrainement.html">Plan de course</a><a href="multisport.html">Autres sports</a><a href="rugby.html">Rugby</a><a href="tests.html">Tests physiques</a></nav>
     <nav aria-label="Calculateurs"><b>Calculateurs</b><a href="allure.html">Allure de course</a><a href="musculation.html">Charges muscu</a><a href="zones-cardiaques.html">Zones cardiaques</a><a href="calories.html">Calories</a></nav>

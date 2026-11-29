@@ -511,7 +511,7 @@
     TempoStore.onStatus((s) => {
       a.dataset.s = s;
       label.textContent = account ? "Mon compte" : "Se connecter";
-      a.title = { anon: "Mode essai : rien n'est gardé après la visite", ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : sera envoyé au retour du réseau", err: "Erreur d'enregistrement" }[s] || "";
+      a.title = { anon: "Sans compte : vos séances restent le temps de la visite", ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : sera envoyé au retour du réseau", err: "Erreur d'enregistrement" }[s] || "";
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", headerLink); else headerLink();
@@ -538,7 +538,7 @@
       if (account) return;
       if (!bar) {
         bar = document.createElement("aside");
-        bar.className = "guest-bar"; bar.setAttribute("aria-label", "Mode essai");
+        bar.className = "guest-bar"; bar.setAttribute("aria-label", "Sans compte");
         top.insertAdjacentElement("afterend", bar);
       }
       if (!wired) {

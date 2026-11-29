@@ -55,7 +55,7 @@
     const F = fonte();
     (F.sessions || []).forEach((s) => { const d = new Date(s.date); if (d >= from && d < end) put(dk(d), { k: "muscu", t: s.dayName || "Musculation", sub: (s.exercises || []).length + " exercices", href: "carnet.html", done: true, acc: /parcours d'accueil/.test(s.note || "") }); });
     const C = TS.get("tempo-course-v1") || {};
-    (C.sessions || []).forEach((r) => { if (r.date >= dk(from) && r.date < dk(end)) put(r.date, { k: "course", t: r.type === "marche" ? "Marche" : "Course", sub: (String(r.dist || "").replace(".", ",") || "?") + " km", href: "carnet-course.html", done: true, acc: /parcours d'accueil/.test(r.note || "") }); });
+    (C.sessions || []).forEach((r) => { if (r.date >= dk(from) && r.date < dk(end)) put(r.date, { k: "course", t: r.type === "marche" ? "Marche" : /parcours d'accueil/.test(r.note || "") ? (r.note.split(/ :| \(/)[0] || "Course") : "Course", sub: (String(r.dist || "").replace(".", ",") || "?") + " km", href: "carnet-course.html", done: true, acc: /parcours d'accueil/.test(r.note || "") }); });
     const M = TS.get("tempo-multi-v1") || {}, CH = window.TempoCharge;
     (M.sessions || []).forEach((x) => { if (x.date >= dk(from) && x.date < dk(end)) put(x.date, { k: x.sport === "rugby" ? "rugby" : "sport", t: CH ? CH.sportOf(x.sport).name : "Autre sport", sub: x.dur ? Math.round(x.dur / 60) + " min" : "", href: "multisport.html", done: true, acc: /parcours d'accueil|marche et course douce/.test(x.note || "") }); });
     return out;
@@ -79,7 +79,7 @@
         const did = day.items.some((x) => x.acc || x.k === "muscu" || (A.run && x.k === "course"));
         if (did) { day.items.forEach((x) => { if (x.acc) x.plan = true; }); return; }
         const s = A.seq[idx % A.seq.length]; idx++;
-        day.items.unshift({ k: s.k === "run" ? "course" : "muscu", t: s.t, sub: s.min + " min · guidée", href: "bienvenue.html#seance", planned: true, first: day.today });
+        day.items.unshift({ k: s.k === "run" ? "course" : "muscu", t: s.t, sub: s.min + " min · guidée", href: "bienvenue.html#seance=" + encodeURIComponent(s.t), planned: true, first: day.today });
       });
     } else {
       const P = (F.program && F.program.days) || [];

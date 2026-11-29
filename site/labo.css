@@ -130,6 +130,9 @@ html .acct { border: 1px solid var(--line-strong); border-radius: 10px; backgrou
 /* Barre du mode essai */
 html .guest-bar { background: #0b0c12; border-bottom: 1px solid var(--line); font-size: 13.5px; }
 html .guest-bar .btn { border-radius: 8px; }
+/* Bandeau sans compte : bouton discret et identique sur toutes les pages (plus de couleur qui change d'une rubrique à l'autre) */
+html .guest-bar .btn:not(.ghost):not(.danger) { background: rgba(255, 255, 255, .06); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+html .guest-bar .btn:not(.ghost):not(.danger):hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, var(--line-strong)); }
 
 /* ---------- Panneaux et cartes ---------- */
 html .panel, html .result, html .acc-card, html .j-panel, html .fm-card, html details.learn, html .content details {
@@ -283,7 +286,10 @@ html .h-tile-run.lb-pixel { --tint: var(--c-course); }
 html .h-tile-lift.lb-pixel { --tint: var(--c-muscu); }
 html .h-tile.lb-pixel img { display: none; }
 html .h-tile .lb-tile { position: absolute; left: 50%; bottom: 3%; width: 64%; height: auto; aspect-ratio: 1; transform: translateX(-50%); image-rendering: pixelated; }
-html .h-chip { background: rgba(11, 12, 18, .88); border: 1px solid var(--line-strong); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html .h-chip { background: rgba(11, 12, 18, .88); border: 1px solid var(--line-strong); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: 7px 10px; max-width: 62%; }
+/* Vignettes d'exemple : petites, sur une ligne, pour laisser voir les athlètes */
+html .h-chip b { font-size: clamp(14px, 1.6vw, 18px); white-space: nowrap; }
+html .h-chip small { font-size: 10px; }
 html .h-chip small { font-family: var(--mono); font-size: 10.5px; letter-spacing: .02em; }
 
 
@@ -449,7 +455,8 @@ html .h-jump:hover { color: var(--ink); }
 
 /* ---------- Parcours d'accueil (bienvenue.html) ---------- */
 /* Un écran à la fois, en colonne étroite ; pas de barre principale pour rester concentré. */
-html .bv-head .wrap { display: flex; align-items: center; justify-content: space-between; }
+html .bv-head .wrap { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+html .bv-skip { margin-left: auto; }
 html .bv-skip { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); }
 html .bv-skip:hover { color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 html .bv-app { max-width: 520px; margin: 0 auto; padding: 18px 16px calc(40px + env(safe-area-inset-bottom)); min-height: calc(100svh - 60px); }
@@ -549,7 +556,7 @@ html .bv-wk .today small { color: var(--ink); }
 
 /* Écran 6 : pendant la séance */
 html .bv-stage { display: grid; place-items: center; min-height: 0; }
-html .bv-stage .rg-px.l { width: min(64vw, 250px); }
+html .bv-stage .rg-px.l { width: min(64vw, 250px, 30vh); }
 html .bv-run .bv-h2 { text-align: center; }
 html .bv-run > .bv-lead { text-align: center; font-size: 15.5px; }
 html .bv-how { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; line-height: 1.5; color: var(--muted); }
@@ -675,6 +682,14 @@ html .h-day { margin: 0 0 18px; }
 html.has-day.has-day .h-guest, html.has-day.has-day .h-acc { display: none !important; }
 html .h-day-go[hidden] { display: none; }
 html .h-day-go { max-width: 100%; white-space: normal; text-align: center; }
+/* Quand un programme existe : la présentation reste, mais en petit, pour que la séance du jour soit visible tout de suite */
+html.has-day .h-hero { grid-template-columns: 1fr; gap: 0; padding-top: 22px; padding-bottom: 6px; }
+html.has-day .h-visual, html.has-day .h-ctas, html.has-day .h-hero .h-small, html.has-day.has-day .h-jump { display: none; }
+html.has-day .h-title { font-size: clamp(26px, 4vw, 38px); line-height: 1; margin: 0 0 8px; }
+html.has-day .h-title br { display: none; }
+html.has-day .h-lead { font-size: 15px; margin: 0; max-width: 60ch; }
+html.has-day .h-today { padding-top: 18px; }
+html.has-day #today-title { display: none; }
 @media (max-width: 520px) { html .sw-week li { grid-template-columns: 78px minmax(0, 1fr); padding: 9px 12px; } }
 
 /* ---------- Affichage simple (débutant) : indicateurs avancés masqués ---------- */

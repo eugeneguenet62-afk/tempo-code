@@ -14,10 +14,11 @@
     const R = TS.get("tempo-rugby-v1"), M = TS.get("tempo-multi-v1") || {};
     const out = [];
     out.push({ c: "var(--c-muscu)", k: "Musculation", t: P.length ? P.map((d) => d.name).join(" · ") : "Pas encore de séances",
-      s: A ? `${A.per} séances par semaine, guidées pas à pas` : P.length ? "Votre rotation, dans l'ordre" : "Choisissez un programme tout prêt ou décrivez ce que vous voulez travailler",
+      s: A ? (A.run ? "Le renforcement de votre semaine de course, guidé pas à pas" : `${A.per} séances par semaine, guidées pas à pas`) : P.length ? "Votre rotation, dans l'ordre" : "Choisissez un programme tout prêt ou décrivez ce que vous voulez travailler",
       href: P.length ? "carnet.html#programme" : "carnet.html", cta: P.length ? "Modifier" : "Choisir" });
     const plan = PL && Array.isArray(PL.weeks) && PL.raceDate >= today;
-    out.push({ c: "var(--c-course)", k: "Course à pied", t: plan ? `${PL.title || "Plan de course"}, le ${fmtDate(PL.raceDate)}` : "Pas de plan de course",
+    if (A && A.run && !plan) out.push({ c: "var(--c-course)", k: "Course à pied", t: "Course en alternance", s: `Marche et course douce, guidées pas à pas. Pour viser une course datée, créez un plan.`, href: "bienvenue.html#seance", cta: "Prochaine séance" });
+    else out.push({ c: "var(--c-course)", k: "Course à pied", t: plan ? `${PL.title || "Plan de course"}, le ${fmtDate(PL.raceDate)}` : "Pas de plan de course",
       s: plan ? "Vos séances apparaissent dans la semaine ci-dessus" : "Un plan daté, du premier 5 km au marathon", href: plan ? "carnet-course.html" : "plan-entrainement.html", cta: plan ? "Voir" : "Créer un plan" });
     out.push({ c: "#e0a46e", k: "Rugby", t: R && R.set ? (R.match != null ? "Semaine calée sur le match" : "Semaine type") : "Semaine autour du match",
       s: "Préparation physique, prévention, technique et tests", href: "rugby.html", cta: R && R.set ? "Voir" : "Régler" });

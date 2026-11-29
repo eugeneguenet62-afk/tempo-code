@@ -500,12 +500,12 @@
   </nav>
 </div></header>
 <nav class="gnav" aria-label="Navigation principale"><a href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Aujourd'hui</span></a><a href="programme.html" data-sec><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>Programme</span></a><a href="nutrition.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2.2 1.4-3.5 4-3.5 7.5 0 1.7.9 2.5 2 2.5h1.5"/></svg><span>Repas</span></a><a href="progres.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V8M16 20v-5M21 20H3"/><path d="M4 9l6-5 6 5 5-4"/></svg><span>Progrès</span></a></nav>
-<aside class="guest-bar" aria-label="Mode essai"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
+<aside class="guest-bar" aria-label="Sans compte"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
 <div id="carnet">
   <div class="cf-intro">
     <span class="eyebrow">Musculation · suivi</span>
     <h1>Carnet de séances</h1>
-    <div class="links"><span class="sync" id="sync" data-s="local">Mode essai</span><a href="musculation.html">Calculer mes charges →</a></div>
+    <div class="links"><span class="sync" id="sync" data-s="local">Sans compte</span><a href="musculation.html">Calculer mes charges →</a></div>
   </div>
   <nav class="tabs" aria-label="Sections du carnet"><div class="in" id="tabs"></div></nav>
   <main id="view" aria-live="polite"></main>
@@ -516,7 +516,7 @@
 
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans compte : rien n'est gardé après la visite. Avec un compte gratuit, vos carnets sont enregistrés et vous les retrouvez sur tous vos appareils.</p></div>
+    <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans inscription. Avec un compte gratuit, vos séances sont gardées et vous les retrouvez sur tous vos appareils.</p></div>
     <nav aria-label="Tempo"><b>Tempo</b><a href="index.html">Aujourd'hui</a><a href="programme.html">Programme</a><a href="nutrition.html">Repas</a><a href="progres.html">Progrès</a><a href="bienvenue.html">Première séance guidée</a></nav>
     <nav aria-label="Mes carnets"><b>Mes carnets</b><a href="carnet.html">Musculation</a><a href="carnet-course.html">Course à pied</a><a href="plan-entrainement.html">Plan de course</a><a href="multisport.html">Autres sports</a><a href="rugby.html">Rugby</a><a href="tests.html">Tests physiques</a></nav>
     <nav aria-label="Calculateurs"><b>Calculateurs</b><a href="allure.html">Allure de course</a><a href="musculation.html">Charges muscu</a><a href="zones-cardiaques.html">Zones cardiaques</a><a href="calories.html">Calories</a></nav>
@@ -616,7 +616,7 @@ const saveUI=()=>lsSet(LSU,{tab:UI.tab,pick:UI.pick});
 /* ---------- cloud sync (db, private per person) ---------- */
 const cloud={on:false,prof:null,col:null};
 let profTimer=null,chain=Promise.resolve(),pending=0;
-function setSync(s){const el=$("#sync");el.dataset.s=s;el.textContent={local:"Mode essai",ok:"Synchronisé",saving:"Enregistrement…",err:"Hors ligne"}[s]}
+function setSync(s){const el=$("#sync");el.dataset.s=s;el.textContent={local:"Sans compte",ok:"Synchronisé",saving:"Enregistrement…",err:"Hors ligne"}[s]}
 function queue(fn){if(!cloud.on)return;pending++;setSync("saving");chain=chain.then(fn).then(()=>{if(--pending===0)setSync("ok")},e=>{pending--;setSync("err");if(e&&e.code==="quota_exceeded")toast("Stockage plein : supprimez d'anciennes séances.")})}
 function saveProfile(){persistLocal();if(!cloud.on)return;clearTimeout(profTimer);profTimer=setTimeout(()=>{const b={program:S.program,body:S.body,settings:S.settings};queue(()=>cloud.prof.set(b))},500)}
 function saveSession(s){persistLocal();queue(()=>cloud.col.doc(s.id).set(s))}
@@ -697,7 +697,7 @@ function viewHome(){
       <div><div class="eyebrow">${S.sessions.length?"Prochaine séance de votre rotation":"Première séance"}</div><h2 class="dayname">${esc(next.name)}</h2></div>
       ${next.exercises.length?"":(()=>{const ls=lastOfDay(next.id);return`<p class="muted small build-hint">${ls?`La dernière fois : ${esc(ls.exercises.map(x=>x.name).join(", "))}.`:`Séance à construire : ${MG?"Tempo peut vous proposer des exercices adaptés à votre niveau, ou vous les choisissez vous-même.":"choisissez vos exercices une fois la séance lancée."}`}</p>`+(ls?`<button class="btn ghost" data-a="start-last" data-id="${esc(next.id)}">Reprendre les exercices de la dernière fois</button>`:"")})()}
       <ul class="preview">${next.exercises.map((e,xi)=>{const lp=lastPerf(e.id,e.name);return`<li><button class="exlink" data-a="pex-info" data-di="${S.program.days.indexOf(next)}" data-xi="${xi}">${esc(e.name)}</button><span class="num muted">${lp?esc(setStr(lp.sets.reduce((a,b)=>e1rm(b.kg,b.reps)>e1rm(a.kg,a.reps)?b:a))):esc(e.sets+"×"+e.reps)}</span></li>`}).join("")}</ul>
-      ${!next.exercises.length&&MG&&LV()!=="conf"?`<button class="btn primary big" data-a="start-suggest" data-id="${esc(next.id)}">Proposez-moi une séance ${esc(next.name)}</button><button class="btn" data-a="start" data-id="${esc(next.id)}">Choisir mes exercices moi-même</button>`:`<button class="btn primary big" data-a="start" data-id="${esc(next.id)}">Commencer ${esc(next.name)}</button>`}</div></section>`;
+      ${!next.exercises.length&&MG&&LV()!=="conf"?`<button class="btn primary big" data-a="start-suggest" data-id="${esc(next.id)}">Proposez-moi une séance ${esc(next.name)}</button><button class="btn" data-a="start" data-id="${esc(next.id)}">Choisir mes exercices moi-même</button>`:(S.settings.accueil&&String(next.id).startsWith("acc-")?`<a class="btn primary big" href="bienvenue.html#seance=${encodeURIComponent(next.name)}">Commencer ${esc(next.name)}, guidée</a><button class="btn" data-a="start" data-id="${esc(next.id)}">Noter ma séance sans guidage</button>`:`<button class="btn primary big" data-a="start" data-id="${esc(next.id)}">Commencer ${esc(next.name)}</button>`)}</div></section>`;
     html+=`<section><h3 class="h3">Autre séance</h3><div class="daygrid">${S.program.days.filter(d=>d.id!==next.id).map(d=>`<button class="daychip" style="--day:${dayColor(d.color)}" data-a="start" data-id="${esc(d.id)}">${esc(d.name)}</button>`).join("")}</div></section>`;
   }
   if(last){const st=sStats(last);html+=`<section><h3 class="h3">Dernière séance</h3><div class="lastc" style="--day:${dayColor(last.color)}"><div style="flex:2"><div style="font-weight:600">${esc(last.dayName)}</div><div class="muted small">${esc(dLong(last.date))}</div></div><div class="num small" style="text-align:right">${st.sets} séries<br>${kgs(st.vol)}</div></div></section>`}

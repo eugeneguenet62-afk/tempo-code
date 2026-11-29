@@ -476,7 +476,7 @@
   TS.watch(KEY, (v) => { S = Object.assign({ sessions: [], recents: [] }, v || {}); if (sheetEl().hidden) render(); });
   ["tempo-profile-v1", "carnet-fonte-v1", "tempo-course-v1", "tempo-multi-v1", "tempo-day-v1", "tempo-steps-v1"].forEach((k) => TS.watch(k, () => { if (sheetEl().hidden) render(); }));
   const syncEl = $("#n-sync");
-  if (syncEl && TS.onStatus) TS.onStatus((s) => { syncEl.dataset.s = s; syncEl.textContent = ({ ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : envoi au retour du réseau", err: "Erreur d'enregistrement" }[s] || "Mode essai"); });
+  if (syncEl && TS.onStatus) TS.onStatus((s) => { syncEl.dataset.s = s; syncEl.textContent = ({ ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : envoi au retour du réseau", err: "Erreur d'enregistrement" }[s] || "Sans compte"); });
   if (location.hash === "#photo") setTimeout(openPhoto, 300);
   render();
 })();

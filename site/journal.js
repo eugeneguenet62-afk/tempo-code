@@ -513,5 +513,5 @@
     sortS(); render();
   });
   const syncEl = document.getElementById("j-sync");
-  if (syncEl) TS.onStatus((s) => { syncEl.dataset.s = s; syncEl.textContent = ({ anon: "Mode essai", ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : envoi au retour du réseau", err: "Erreur d'enregistrement" }[s] || "Mode essai"); });
+  if (syncEl) TS.onStatus((s) => { syncEl.dataset.s = s; syncEl.textContent = ({ anon: "Sans compte", ok: "Enregistré dans votre compte", saving: "Enregistrement…", offline: "Hors connexion : envoi au retour du réseau", err: "Erreur d'enregistrement" }[s] || "Sans compte"); });
 })();

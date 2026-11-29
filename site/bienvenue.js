@@ -115,8 +115,13 @@
   // Retour depuis « Aujourd'hui » ou « Programme » : on reprend les réponses gardées dans le carnet
   const ACC = (() => { const F = TS.get("carnet-fonte-v1") || {}; return (F.settings || {}).accueil || null; })();
   const again = !!(ACC && /#seance/.test(location.hash));
+  const wanted = again ? decodeURIComponent((location.hash.match(/#seance=(.+)$/) || [])[1] || "") : ""; // séance demandée par son nom (depuis le carnet)
   if (again) { Object.assign(st, { goal: ACC.goal, level: ACC.level, per: ACC.per, place: ACC.place, bonus: ACC.bonus || 0, step: 4 }); history.replaceState(null, "", location.pathname); }
-  const idxNow = () => (again && ACC ? (ACC.n || 0) : 0);
+  const idxNow = () => {
+    if (!again || !ACC) return 0;
+    if (wanted) { const i = program(st).sessions.findIndex((x) => x.title === wanted); if (i >= 0) return i; }
+    return ACC.n || 0;
+  };
   const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ step: st.step, goal: st.goal, level: st.level, per: st.per, place: st.place })); } catch (_) {} };
   const app = $("#bv-app");
   const px = (move, size, mu, mu2) => `<span class="rg-px ${size || "m"}" data-move="${esc(move)}"${mu ? ` data-work="${esc(mu)}"` : ""}${mu2 ? ` data-sec="${esc(mu2)}"` : ""} aria-hidden="true"></span>`;
@@ -145,7 +150,7 @@
     } else if (s === 2) {
       const g = GOALS.find((x) => x.id === st.goal);
       h = `<section class="bv-screen">${bar(2)}<span class="bv-tag">${esc(g ? g.t : "")}</span><h1 class="bv-h2">Où en êtes-vous aujourd'hui ?</h1>
-        <div class="bv-list">${LEVELS.map((l) => opt("level", l.id, st.level, `<span><span class="bv-lv">${[1, 2, 3].map((i) => `<i class="${i <= l.id ? "on" : ""}"></i>`).join("")}</span><b>${esc(l.t)}</b><small>${esc(l.d)}</small></span>`)).join("")}</div>
+        <div class="bv-list">${LEVELS.map((l) => (st.goal === "courir" && l.id === 1 ? Object.assign({}, l, { d: "On part en douceur : marche et course alternées." }) : l)).map((l) => opt("level", l.id, st.level, `<span><span class="bv-lv">${[1, 2, 3].map((i) => `<i class="${i <= l.id ? "on" : ""}"></i>`).join("")}</span><b>${esc(l.t)}</b><small>${esc(l.d)}</small></span>`)).join("")}</div>
         <p class="bv-small bv-end">Pas de mauvaise réponse : Tempo s'ajuste après chaque séance.</p></section>`;
     } else if (s === 3) {
       const places = st.goal === "courir" ? PLACES.slice().sort((a) => (a.id === "dehors" ? -1 : 1)) : PLACES;
@@ -160,7 +165,7 @@
       const plan = again && ACC.days ? [0, 1, 2, 3, 4, 5, 6].filter((o) => o === 0 || ACC.days.includes((new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay() + 6) % 7)) : plannedDays(st.per);
       const nextDays = plan.slice(1).map((o) => DAYS[new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay()]);
       const place = PLACES.find((p) => p.id === st.place);
-      const dose = (x) => (x.intervals ? `${x.rounds} tours` : x.sec ? (x.sets > 1 ? `${x.sets} fois ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} fois ${x.reps}`);
+      const dose = (x) => (x.intervals ? `${x.rounds} × ${x.runSec / 60} min de course` : x.sec ? (x.sets > 1 ? `${x.sets} fois ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} fois ${x.reps}`);
       h = `<section class="bv-screen bv-ready">
         <div class="bv-date">${esc(now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" }))}</div>
         <h1 class="bv-h2">${again ? "Votre séance du jour." : "Votre programme est prêt."}</h1>
@@ -206,7 +211,15 @@
     else R.phase = x.sec ? "ready" : "do";
     draw(true);
   }
-  function timerStart(sec) { R.end = Date.now() + sec * 1000; clearInterval(tick); tick = setInterval(onTick, 250); }
+  function timerStart(sec) { R.tStart = Date.now(); R.end = Date.now() + sec * 1000; clearInterval(tick); tick = setInterval(onTick, 250); }
+  /** Ajoute le temps du chrono en cours au temps couru ou marché (pour estimer la distance). */
+  function account() {
+    if (!R || R.phase !== "timer" || !R.tStart) return;
+    const x = cur(), el = Math.max(0, (Math.min(Date.now(), R.end) - R.tStart) / 1000);
+    R.tStart = 0;
+    if (x && x.intervals) { if (R.runPhase === "run") R.runS = (R.runS || 0) + el; else R.walkS = (R.walkS || 0) + el; }
+    else if (x && x.px === "walk") R.walkS = (R.walkS || 0) + el;
+  }
   function left() { return Math.max(0, Math.ceil((R.end - Date.now()) / 1000)); }
   let lastLeft = -1;
   function onTick() {
@@ -214,7 +227,7 @@
     const l = left();
     if (l !== lastLeft) { lastLeft = l; if (l > 0 && l <= 3) beep(660, 0.1); const c = $("#bv-count"); if (c) c.textContent = mmss(l); }
     if (l > 0) return;
-    clearInterval(tick); beep(880, 0.3); buzz([150, 80, 150]);
+    clearInterval(tick); account(); beep(880, 0.3); buzz([150, 80, 150]);
     const x = cur();
     if (R.phase === "rest") { R.phase = x.sec ? "ready" : "do"; return draw(); }
     if (R.phase === "timer") {
@@ -266,13 +279,14 @@
       ${howOpen ? `<div class="bv-how">${x.mu ? `<p><b>Muscles travaillés</b> : ${esc(x.mu)}${x.mu2 ? ", et un peu " + esc(x.mu2.toLowerCase()) : ""}. Ils apparaissent en rouge sur l'animation.</p>` : ""}<p><b>Le bon rythme</b> : lent et contrôlé, en soufflant pendant l'effort. Arrêtez si vous avez mal (une gêne articulaire n'est pas normale).</p>${x.easy ? `<p><b>Plus facile</b> : ${esc(x.easy)}.</p>` : ""}</div>` : ""}
       ${body}
       <div class="bv-foot">${btn}<div class="bv-links">${links}<button type="button" class="bv-link" data-b="how">${howOpen ? "Masquer les conseils" : "Voir comment faire"}</button><button type="button" class="bv-link" data-b="next-ex">Exercice suivant</button></div></div></section>`;
-    const stageKey = x.px + "|" + R.i;
+    const mv = x.intervals && R.phase === "timer" && R.runPhase === "walk" ? "walk" : x.px;
+    const stageKey = mv + "|" + R.i;
     const old = $("#bv-stage");
     const kept = old && old.dataset.key === stageKey ? old.firstElementChild : null; // on garde la même animation (pas de redémarrage)
     app.innerHTML = html;
     const stg = $("#bv-stage");
     stg.dataset.key = stageKey;
-    if (kept) stg.append(kept); else stg.innerHTML = px(x.px, "l", x.mu, x.mu2);
+    if (kept) stg.append(kept); else stg.innerHTML = px(mv, "l", x.mu, x.mu2);
     if (newEx) { const f = app.querySelector(".bv-h2"); if (f) { f.setAttribute("tabindex", "-1"); f.focus({ preventScroll: true }); } window.scrollTo(0, 0); }
   }
   const dots = (x) => (x.sets > 1 ? `<span class="bv-dots">${Array.from({ length: x.sets }, (_, k) => `<i class="${k < R.set - 1 ? "on" : k === R.set - 1 ? "cur" : ""}"></i>`).join("")}</span>` : "");
@@ -296,11 +310,11 @@
       <h1 class="bv-h1 c">${first ? "Première séance faite !" : "Séance faite !"}</h1>
       <p class="bv-lead c">${first ? "Le plus dur, c'est de commencer. Vous venez de le faire." : nWeek >= per ? "Objectif de la semaine atteint. Bravo." : "Une de plus. La régularité fait tout."}</p>
       <div class="bv-tiles"><div><small>Durée</small><b>${mins} min</b></div><div><small>Cette semaine</small><b>${nWeek} sur ${per}</b></div></div>
-      ${R.P.run ? `<label class="bv-card bv-dist"><b>Distance parcourue</b><small>Facultatif : si votre montre ou votre téléphone l'indique.</small><span class="bv-inp"><input id="bv-km" inputmode="decimal" placeholder="Ex. 3,5" aria-label="Distance en kilomètres"> km</span></label>` : ""}
+      ${R.P.run ? `<label class="bv-card bv-dist"><b>Distance estimée</b><small>Calculée d'après vos temps de course et de marche. Corrigez-la si votre montre indique autre chose.</small><span class="bv-inp"><input id="bv-km" inputmode="decimal" value="${String(estKm()).replace(".", ",")}" aria-label="Distance en kilomètres"> km</span></label>` : ""}
       <div class="bv-card"><b>Comment c'était ?</b><div class="bv-feel" role="group" aria-label="Ressenti">${[["facile", "Facile"], ["bien", "Juste bien"], ["dur", "Difficile"]].map(([v, l]) => `<button type="button" data-b="feel" data-v="${v}" aria-pressed="${(R.feel || "bien") === v}">${l}</button>`).join("")}</div>
         <p class="bv-small">Tempo ajuste la prochaine séance selon votre réponse.</p></div>
       ${signed ? `<div class="bv-foot"><button type="button" class="bv-cta" data-b="save" data-go="carnet">Voir ma semaine</button></div>`
-        : `<div class="bv-card bv-acc"><b>Gardez cette séance et vos progrès</b><p class="bv-small">Un compte gratuit, en 30 secondes. Retrouvez tout sur votre téléphone et votre ordinateur. Sans compte, rien n'est gardé quand vous fermez le site.</p>
+        : `<div class="bv-card bv-acc"><b>Gardez cette séance et vos progrès</b><p class="bv-small">Un compte gratuit, en 30 secondes. Retrouvez tout sur votre téléphone et votre ordinateur. Sans compte, elle sera effacée à la fermeture du site.</p>
           <button type="button" class="bv-cta light" data-b="google">${GLOGO}Continuer avec Google</button>
           <a class="bv-link" href="compte.html" data-b="save-link">Créer un compte avec mon e-mail</a>
           <button type="button" class="bv-link" data-b="save" data-go="carnet">Plus tard</button></div>`}
@@ -311,6 +325,11 @@
   }
   const GLOGO = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.7l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 
+  /** Distance estimée : course douce (7,5 à 9,5 km/h selon le niveau) et marche rapide (5,5 km/h). */
+  function estKm() {
+    const v = { 1: 7.5, 2: 8, 3: 9.5 }[st.level] || 8;
+    return Math.max(0.1, Math.round((((R.runS || 0) * v + (R.walkS || 0) * 5.5) / 3600) * 10) / 10);
+  }
   /** Enregistre la séance dans le bon carnet et installe le programme. */
   function save() {
     if (!R || R.saved) return;
@@ -319,15 +338,10 @@
     if (R.P.run) {
       const run = R.log.find((l) => l && l.x.intervals);
       const kmIn = $("#bv-km"), km = kmIn ? parseFloat(String(kmIn.value).replace(",", ".")) : NaN;
-      if (km > 0) {
-                const C = Object.assign({ sessions: [], gear: [], settings: {} }, TS.get("tempo-course-v1") || {});
-        C.sessions = C.sessions.concat([{ id: gid(), at: R.start, date: dk(now), type: "ef", dist: Math.round(km * 100) / 100, dur: R.mins * 60, dplus: null, fc: null, rpe, gear: "", note: R.s.title + " (parcours d'accueil)" }]);
-        TS.set("tempo-course-v1", C);
-      } else {
-        const M = Object.assign({ sessions: [], settings: {} }, TS.get("tempo-multi-v1") || {});
-        M.sessions = (M.sessions || []).concat([{ id: gid(), at: R.start, date: dk(now), sport: "marche", dur: R.mins * 60, rpe, note: R.s.title + " : marche et course douce" + (run ? ` (${run.sets.length} tours)` : "") + " (parcours d'accueil)" }]);
-        TS.set("tempo-multi-v1", M);
-      }
+      const C = Object.assign({ sessions: [], gear: [], settings: {} }, TS.get("tempo-course-v1") || {});
+      const dist = km > 0 ? Math.round(km * 100) / 100 : estKm();
+      C.sessions = C.sessions.concat([{ id: gid(), at: R.start, date: dk(now), type: "ef", dist, dur: R.mins * 60, dplus: null, fc: null, rpe, gear: "", note: R.s.title + (run && run.sets.length ? ` : ${run.sets.length} tours course et marche` : "") + " (parcours d'accueil)" }]);
+      TS.set("tempo-course-v1", C);
     }
     // Carnet de musculation : programme (si le carnet est vide) + séance de renforcement
     const F = TS.get("carnet-fonte-v1") || {};
@@ -386,9 +400,9 @@
     else if (a === "set-done") { const x = cur(); R.log[R.i].sets.push({ reps: R.reps != null ? R.reps : x.reps }); beep(740, 0.12); afterSet(); }
     else if (a === "easier") { const x = cur(); if (x.sec) { const s2 = Math.max(10, Math.round(x.sec * 0.6)); R.s.items[R.i] = Object.assign({}, x, { sec: s2 }); } else R.reps = Math.max(3, Math.round((R.reps != null ? R.reps : x.reps) * 0.6)); draw(); }
     else if (a === "timer") { const x = cur(); R.phase = "timer"; lastLeft = -1; timerStart(x.intervals ? x.runSec : x.sec); beep(880, 0.15); draw(); }
-    else if (a === "timer-done") { clearInterval(tick); const x = cur(); R.log[R.i].sets.push({ sec: Math.max(1, x.sec - left()) }); afterSet(); }
+    else if (a === "timer-done") { clearInterval(tick); account(); const x = cur(); R.log[R.i].sets.push({ sec: Math.max(1, x.sec - left()) }); afterSet(); }
     else if (a === "skip-rest") { clearInterval(tick); const x = cur(); R.phase = x.sec ? "ready" : "do"; draw(); }
-    else if (a === "next-ex") { clearInterval(tick); enterEx(R.i + 1); }
+    else if (a === "next-ex") { clearInterval(tick); account(); enterEx(R.i + 1); }
     else if (a === "how") { R.how = R.how === R.i ? null : R.i; draw(); }
     else if (a === "quit") {
       if (b.dataset.sure) { clearInterval(tick); R = null; st.step = 4; keep(); render(); return; }
