@@ -160,7 +160,7 @@
     MEALS.forEach(([m, name]) => {
       const L = dayItems(d).filter((e) => (e.meal || "lunch") === m), mt = sum(L.map(tot), (x) => x.kcal);
       h += `<section class="n-meal"><div class="n-mh"><span class="n-mi">${I[m]}</span><b>${name}</b><span class="n-mk">${L.length ? r0(mt) + " kcal" : ""}</span>
-        <button class="j-btn sm" data-a="add" data-m="${m}" aria-label="Ajouter au ${esc(name.toLowerCase())}">${I.plus}</button></div>
+        <button class="j-btn sm" data-a="add" data-m="${m}" aria-label="Ajouter ${/^collation/i.test(name) ? "à la" : "au"} ${esc(name.toLowerCase())}">${I.plus}</button></div>
         ${L.length ? L.map((e) => { const x = tot(e); return `<button class="n-item" data-a="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${r0(e.g)} g${e.brand ? " · " + esc(e.brand) : ""}${e.src === "photo" ? " · photo" : ""}</small></span><span>${r0(x.kcal)} <small>kcal</small></span></button>`; }).join("") : `<p class="j-muted">Rien de noté.</p>`}</section>`;
     });
     return h;
@@ -223,7 +223,27 @@
     setTimeout(() => { const q = $("#n-q"); if (q && matchMedia("(hover: hover)").matches) q.focus(); }, 60);
   }
   let RES = [], offT = null;
-  const resRow = (x, i) => `<button class="n-r" data-a="pick" data-i="${i}"><span><b>${esc(x.name)}</b><small>${x.src === "off" ? esc(x.brand || "Produit de marque") : x.src === "recent" ? "Récent" : x.src === "est" ? "Valeur moyenne" : esc(x.cat || "")}</small></span><span>${r0(x.kcal)} <small>kcal/100 g</small></span></button>`;
+  // Noms Ciqual longs (« Banane, chair sans peau, crue ») : le nom court en gras, la précision à côté
+  const splitName = (x) => { const n = String(x.name || ""), i = n.indexOf(", "); return x.src === "off" || i < 0 ? [n, ""] : [n.slice(0, i), n.slice(i + 2)]; };
+  const resRow = (x, i) => { const [main, det] = splitName(x); return `<button class="n-r" data-a="pick" data-i="${i}"><span><b>${esc(main)}</b><small>${det ? esc(det) + " · " : ""}${x.src === "off" ? esc(x.brand || "Produit de marque") : x.src === "recent" ? "Récent" : x.src === "est" ? "Valeur moyenne" : esc(x.cat || "")}</small></span><span>${r0(x.kcal)} <small>kcal/100 g</small></span></button>`; };
+  // Portions courantes (poids moyens) : « 1 banane » plutôt que des grammes
+  const PORTIONS = [
+    [/^banane\b/, 120, "1 banane"], [/^pomme\b(?! de terre)/, 150, "1 pomme"], [/^poire\b/, 160, "1 poire"], [/^orange\b/, 150, "1 orange"],
+    [/^kiwi\b/, 75, "1 kiwi"], [/^(cl[ée]mentine|mandarine)\b/, 60, "1 clémentine"], [/^(p[êe]che|nectarine)\b/, 150, "1 pêche"], [/^abricot\b/, 40, "1 abricot"],
+    [/^avocat\b/, 140, "1 avocat"], [/^(œuf|oeuf)\b/, 55, "1 œuf"], [/^baguette\b/, 40, "1 morceau (¼ de baguette)"], [/^pain de mie\b/, 25, "1 tranche"],
+    [/^pain\b/, 35, "1 tranche"], [/^(yaourt|yogourt|fromage blanc|skyr)\b/, 125, "1 pot"], [/^lait\b/, 250, "1 bol ou grand verre"],
+    [/^(riz|p[âa]tes|semoule|quinoa)\b.*cuit/, 200, "1 assiette"], [/^flocons? d'avoine\b/, 40, "1 bol"], [/^(amande|noix|noisette|cacahu[èe]te|pistache)\b/, 30, "1 poignée"],
+    [/^chocolat\b/, 10, "1 carré"], [/^pomme de terre\b/, 150, "1 pomme de terre"], [/^carotte\b/, 80, "1 carotte"], [/^tomate\b/, 120, "1 tomate"],
+    [/^(steak|b[œo]euf, steak|viande hach[ée]e)\b/, 100, "1 steak"], [/^poulet, (filet|blanc)|^blanc de poulet/, 120, "1 filet"], [/^jambon\b/, 45, "1 tranche"],
+    [/^saumon\b/, 125, "1 pavé"], [/^thon\b/, 100, "1 petite boîte"], [/^beurre\b/, 10, "1 noisette"], [/^huile\b/, 10, "1 cuillère à soupe"],
+    [/^sucre\b/, 5, "1 morceau"], [/^miel\b/, 15, "1 cuillère à soupe"], [/^(jus|nectar)\b/, 200, "1 verre"], [/^(emmental|comt[ée]|gruy[èe]re|camembert|fromage)\b/, 30, "1 portion"],
+  ];
+  function commonPortion(x) {
+    const n = String(x.name || "").toLowerCase();
+    if (x.src === "off" || /s[èe]ch|chips|poudre|confiture|compote|sirop|cuit au four.*chips/.test(n)) return null;
+    for (const [re, g, l] of PORTIONS) if (re.test(n)) return [g, l + " (" + g + " g)"];
+    return null;
+  }
   function drawResults(q) {
     const box = $("#n-res"); if (!box) return;
     if (!q.trim()) {
@@ -250,9 +270,11 @@
   function openQty(x, edit) {
     PICK = Object.assign({}, x);
     if (PICK.src === "recent") PICK.src = PICK.src0 || "ciqual";
-    const g0 = edit ? edit.g : PICK.lastG || PICK.serving || 100;
+    const cp = !PICK.serving && commonPortion(PICK);
+    const g0 = edit ? edit.g : PICK.lastG || PICK.serving || (cp ? cp[0] : 100);
     const portions = [[50], [100], [150], [200], [250]];
     if (PICK.serving && !portions.some((p) => p[0] === PICK.serving)) portions.unshift([PICK.serving, "1 portion"]);
+    if (cp) { const i = portions.findIndex((p) => p[0] === cp[0]); if (i >= 0) portions.splice(i, 1); portions.unshift(cp); }
     sheet(`<div class="j-h2">${edit ? "Modifier" : "Quantité"}</div>
       <div class="n-food"><b>${esc(PICK.name)}</b><small>${PICK.brand ? esc(PICK.brand) + " · " : ""}pour 100 g : ${r0(PICK.kcal)} kcal · P ${r1(PICK.p)} g · G ${r1(PICK.c)} g · L ${r1(PICK.f)} g${PICK.fib != null ? " · fibres " + r1(PICK.fib) + " g" : ""}${PICK.sug != null ? " · sucres " + r1(PICK.sug) + " g" : ""}${PICK.salt != null ? " · sel " + r1(PICK.salt) + " g" : ""}</small>
         <small class="n-srcl">${PICK.src === "off" ? "Source : Open Food Facts" : PICK.src === "est" ? "Valeur moyenne estimée par Tempo (aliment absent de la table Ciqual)" : PICK.src === "photo" ? "Estimation par photo" : PICK.src === "manual" ? "Saisie libre" : "Source : table Ciqual 2025 de l'ANSES"}</small></div>

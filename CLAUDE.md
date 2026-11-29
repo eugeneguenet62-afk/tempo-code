@@ -7,6 +7,12 @@
 - Interface en français, vouvoiement, langage simple. Les carnets d'une visite sans compte ne sont pas gardés.
 - La présentation de l'accueil reste visible pour tout le monde, même pour un compte connecté
   (« Votre espace » vient en dessous). Ne pas la masquer pour `html.ret`.
+- Barre principale (`.gnav`, recopiée dans chaque page) : Aujourd'hui (`index.html`), Programme (`programme.html`),
+  Repas (`nutrition.html`), Progrès (`progres.html`). Les carnets (muscu, course, plan, autres sports, rugby, tests)
+  sont sous Programme (`data-sec`) et dans le menu « Outils » ; les calculateurs (allure, charges, zones, calories)
+  sont seulement dans « Outils ». `semaine.js` réunit la semaine de tous les sports et la séance du jour ;
+  le parcours d'accueil (`bienvenue.html`) range ses réponses dans `carnet-fonte-v1` → `settings.accueil`.
+- Affichage simple (débutant) : classe `simple` sur `<html>` (posée par `semaine.js`), réglable dans Progrès.
 - `scripts/build.sh` réécrit `VERSION` dans `site/sw.js` à chaque mise en ligne ; la liste `CORE`
   est tenue à la main : y ajouter tout nouveau fichier du site.
 - Dans ce dépôt, `labo-src/` est à la racine (hors du dossier publié) : `node labo-src/build.cjs <chemin de typescript>`

@@ -585,3 +585,98 @@ a.j-btn { text-decoration: none; display: inline-flex; align-items: center; just
   .ts-add { grid-template-columns: 1fr 1fr; } .ts-add .j-btn { grid-column: 1 / -1; }
 }
 .ts-hist .ts-lv, .ts-ref .ts-lv { grid-area: auto; }
+
+/* ---------- Espace rugby (rugby.html) ---------- */
+.rg-setup { display: grid; gap: 10px; justify-items: start; }
+.rg-week, .rg-per, .rg-filters { display: grid; gap: 14px; }
+.rg-wtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rg-eyebrow { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.rg-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rg-day { display: grid; justify-items: center; gap: 2px; padding: 9px 2px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: inherit; font: inherit; cursor: pointer; min-width: 0; transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease); }
+.rg-day:active { transform: scale(.95); }
+.rg-day[aria-selected="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--field)); }
+.rg-dn { font-size: 11.5px; color: var(--muted); }
+.rg-dj { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rg-dt { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-day.t-match .rg-dj, .rg-day.t-match .rg-dt { color: var(--accent); }
+.rg-day.t-repos, .rg-day.t-récup { opacity: .78; }
+.rg-plan { display: grid; gap: 10px; }
+.rg-ph { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.rg-ph b { font-size: 17px; }
+.rg-ph span { color: var(--accent); font-weight: 600; }
+.rg-acts { display: grid; }
+.rg-act { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.rg-k { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.rg-n { display: grid; gap: 1px; min-width: 0; }
+.rg-n small { color: var(--muted); font-size: 13px; }
+.rg-done { font-size: 11.5px; font-weight: 700; color: var(--accent); }
+.rg-tiles .j-v { font-size: 24px; }
+.rg-intro { background: none !important; box-shadow: none !important; padding: 0 4px !important; color: var(--muted); }
+.rg-list { display: grid; gap: 10px; background: none !important; box-shadow: none !important; padding: 0 !important; }
+.rg-card { display: grid; gap: 6px; text-align: left; padding: 16px 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: inherit; font: inherit; cursor: pointer; transition: border-color .2s var(--ease), transform .2s var(--ease); }
+.rg-card:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.rg-card:active { transform: scale(.98); }
+.rg-card .j-muted { margin: 0; font-size: 14px; }
+.rg-ct { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rg-ct b { font-size: 16px; }
+.rg-badge { font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
+.rg-badge.on { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); }
+.rg-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rg-meta.big { font-size: 14px; }
+.rg-per.cur { box-shadow: 0 0 0 1px var(--accent) inset, var(--shadow) !important; }
+.rg-cur { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.rg-dl { display: grid; gap: 8px; margin: 0; }
+.rg-dl div { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.rg-dl dt { color: var(--muted); font-size: 13px; }
+.rg-dl dd { margin: 0; }
+.rg-ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.rg-err li::marker { color: var(--muted); }
+.rg-warn { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--field)); font-size: 14px; }
+.rg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rg-chip { padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--field); color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+.rg-chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--field)); color: var(--ink); }
+.rg-tsec { display: grid; gap: 0; }
+.rg-tsec .j-h3 { margin: 0 0 6px; }
+.rg-tech { border-top: 1px solid var(--line); }
+.rg-tb { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rg-td { display: grid; gap: 12px; padding: 0 0 16px; }
+.rg-sh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rg-sh .j-h2 { margin: 0; }
+.rg-ex { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.rg-ex li { display: grid; gap: 2px; }
+.rg-ex small { color: var(--muted); }
+.rg-dose { font-size: 13px; color: var(--accent); font-weight: 600; }
+.rg-run { display: grid; gap: 8px; text-align: center; padding: 8px 0 4px; }
+.rg-phase { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rg-run.k-work .rg-phase, .rg-run.k-ex .rg-phase { color: var(--accent); }
+.rg-step { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.rg-sub { color: var(--muted); font-size: 14px; max-width: 46ch; margin: 0 auto; }
+.rg-count { font-size: clamp(64px, 22vw, 112px); line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; }
+.rg-run.k-work .rg-count { color: var(--accent); }
+.rg-run.paused .rg-count { opacity: .45; }
+.rg-bar { height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; }
+.rg-bar i { display: block; height: 100%; background: var(--accent); transition: width .3s var(--ease); }
+.rg-next { font-size: 13.5px; color: var(--muted); }
+.rg-ctrl { justify-content: center; margin-top: 6px; }
+.rg-ctrl .j-btn:not(.sm) { min-width: 130px; }
+.rg-timer input[type="range"] { width: 100%; accent-color: var(--accent); }
+@media (max-width: 520px) {
+  .rg-days { gap: 4px; }
+  .rg-day { padding: 8px 0; border-radius: 10px; }
+  .rg-dt { font-size: 9.5px; }
+  .rg-act { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k k" "n b"; gap: 4px 10px; }
+  .rg-act .rg-k { grid-area: k; } .rg-act .rg-n { grid-area: n; } .rg-act .j-btn { grid-area: b; } .rg-act .rg-done { display: none; }
+  .rg-dl div { grid-template-columns: 1fr; gap: 2px; }
+  .rg-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .rg-tiles .j-v { font-size: 20px; }
+}
+/* Emplacements des animations en pixels (remplis et affichés par labo.js) */
+.rg-px { display: none; }
+/* Espace rugby : pendant qu'une fenêtre est ouverte, le message s'affiche en haut pour ne pas cacher ses boutons */
+#r-sheet:not([hidden]) ~ #r-toast { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); }
+a.j-tab { text-decoration: none; }
+/* Espace rugby : six onglets, la barre défile sur les petits écrans au lieu de les écraser */
+@media (max-width: 760px) {
+  .rg-tabs .in { overflow-x: auto; justify-content: flex-start; scroll-behavior: smooth; }
+  .rg-tabs .j-tab { flex: 0 0 auto; padding: 0 11px; }
+}

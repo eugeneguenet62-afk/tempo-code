@@ -7,7 +7,7 @@
   "use strict";
   // Nom de la page sans « .html » (Cloudflare Pages sert /carnet pour /carnet.html)
   const PAGE = (location.pathname.split("/").pop() || "index").replace(/\.html$/, "") || "index";
-  const SYNCED = ["tempo-course-v1", "tempo-day-v1", "tempo-steps-v1", "tempo-profile-v1", "carnet-fonte-v1", "carnet-fonte-draft", "tempo-plan-v1", "tempo-multi-v1", "tempo-food-v1", "tempo-forme-v1", "tempo-tests-v1"];
+  const SYNCED = ["tempo-course-v1", "tempo-day-v1", "tempo-steps-v1", "tempo-profile-v1", "carnet-fonte-v1", "carnet-fonte-draft", "tempo-plan-v1", "tempo-multi-v1", "tempo-food-v1", "tempo-forme-v1", "tempo-tests-v1", "tempo-rugby-v1"];
   const DIRTY = "tempo-dirty", ACCOUNT = "tempo-account";
   const SDK = "https://www.gstatic.com/firebasejs/11.0.2/";
   const MAX_DOC = 900000;    // limite Firestore : 1 Mo par document (marge pour les champs)
@@ -526,7 +526,7 @@
   try { if (sessionStorage.getItem("tempo-tour") != null) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => loadTour()); else loadTour(); } } catch (_) {}
 
   /* ---------- Bandeau « mode essai » sur l'accueil et les pages qui enregistrent des séances ---------- */
-  const GUEST_PAGES = new Set(["index", "carnet", "carnet-course", "multisport", "calories", "plan-entrainement", "nutrition", "tests"]);
+  const GUEST_PAGES = new Set(["index", "programme", "progres", "carnet", "carnet-course", "multisport", "calories", "plan-entrainement", "nutrition", "tests", "rugby"]);
   const hasData = () => ["carnet-fonte-v1", "tempo-course-v1", "tempo-multi-v1"].some((k) => { const v = get(k); return v && v.sessions && v.sessions.length; });
   function guestBar() {
     if (!GUEST_PAGES.has(PAGE)) return;
@@ -558,8 +558,8 @@
       const txt = demo
         ? "<b>Exemple</b> : données fictives, effacées à la fermeture du site."
         : guestFlag()
-          ? "<b>Mode essai</b> : vos anciennes séances seront effacées à la fermeture. Créez un compte pour les garder."
-          : "<b>Mode essai</b> : rien n'est gardé quand vous fermez le site.";
+          ? "<b>Sans compte</b> : vos séances seront effacées à la fermeture. Un compte gratuit les garde."
+          : hasData() ? "<b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde." : "<b>Essai libre</b> : tout est gratuit, sans inscription.";
       const extra = demo ? '<button type="button" class="btn ghost" data-g="tour">Visite guidée</button><button type="button" class="btn ghost" data-g="clear">Effacer</button>'
         : !hasData() ? '<button type="button" class="btn ghost" data-g="demo">Voir un exemple</button>' : "";
       const html = '<div class="wrap"><p>' + txt + '</p><div class="gb-act">' + extra + '<a class="btn" href="compte.html">Créer un compte</a></div></div>';

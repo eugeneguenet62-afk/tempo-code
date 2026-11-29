@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="canonical" href="https://tempo-training.com/bienvenue">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bienvenue : votre première séance en 3 questions | Tempo</title>
+<meta name="description" content="Trois questions, et Tempo vous prépare votre première séance, guidée pas à pas. Gratuit, sans inscription, sans publicité.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=4">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tempo">
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-pixel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');try{var a=localStorage.getItem('tempo-account');if(!a||a==='null')document.documentElement.classList.add('guest')}catch(e){}</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/compte.html*"}}]},"eagerness":"moderate"}]}</script>
+<link rel="stylesheet" href="labo.css">
+</head>
+<body data-bg="fonte" class="bv-body">
+<header class="top bv-head"><div class="wrap">
+  <a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a>
+  <a class="bv-skip" href="index.html">Découvrir le site</a>
+</div></header>
+<main id="bv-app" class="bv-app" aria-live="polite"><noscript><p class="bv-lead">Ce parcours a besoin de JavaScript. Vous pouvez <a href="index.html">découvrir Tempo ici</a>.</p></noscript></main>
+<div class="bv-toast" id="bv-toast" role="status" hidden></div>
+<script src="firebase-config.js"></script>
+<script src="store.js"></script>
+<script src="semaine.js"></script>
+<script src="exercices.js"></script>
+<script src="bienvenue.js"></script>
+<script src="fx.js"></script>
+<script src="labo.js" defer></script>
+</body>
+</html>

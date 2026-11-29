@@ -67,7 +67,7 @@
     seuil: "Effort soutenu mais tenable 20 à 40 min (80 à 90 % de la FC max), allure semi ou 10 km. Repousse la fatigue.",
     fartlek: "« Jeu de vitesse » : accélérations libres pendant un footing, au feeling (un lampadaire, une côte…).",
     cotes: "Répétitions en montée (30 s à 2 min) : renforce les jambes et le cœur, prépare au trail.",
-    trail: "Course en nature avec dénivelé : notez le D+ pour un calcul plus juste des calories.",
+    trail: "Course en nature avec dénivelé : notez le dénivelé pour un calcul plus juste des calories.",
     tapis: "Course sur tapis : mettez 1 % de pente pour compenser l'absence de vent.",
     race: "Compétition ou test chronométré : vos records sont mis en avant.",
     marche: "Marche rapide ou randonnée : environ 0,5 à 0,7 kcal par kilo et par kilomètre.",
@@ -103,7 +103,17 @@
   const lsGet = (k) => TS.get(k);
   const lsSet = (k, v) => TS.set(k, v);
   const S = Object.assign({ sessions: [], gear: [], settings: {} }, lsGet(C.key) || {});
-  S.settings = Object.assign({ goal: C.goal }, S.settings);
+  // Objectif de la semaine : pas de valeur toute faite. On part du questionnaire d'accueil, sinon de vos 4 dernières semaines.
+  function defGoal(sessions) {
+    if (SPORT !== "course") return C.goal;
+    const acc = ((TS.get("carnet-fonte-v1") || {}).settings || {}).accueil;
+    if (acc && acc.run) return { 1: 5, 2: 10, 3: 20 }[acc.level] || 10;
+    const from = new Date(); from.setDate(from.getDate() - 28);
+    const k = from.getFullYear() + "-" + String(from.getMonth() + 1).padStart(2, "0") + "-" + String(from.getDate()).padStart(2, "0");
+    const km = (sessions || []).filter((x) => x.date >= k).reduce((t, x) => t + (+x.dist || 0), 0) / 4;
+    return km > 0 ? Math.max(5, Math.round(km / C.goalStep) * C.goalStep) : 10;
+  }
+  S.settings = Object.assign({ goal: defGoal(S.sessions) }, S.settings);
   const UI = Object.assign({ tab: "home", open: null }, lsGet(C.key + "-ui") || {});
   const sortS = () => S.sessions.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0)));
   const save = () => lsSet(C.key, S);
@@ -123,7 +133,7 @@
     let h = `<article class="j-sess" style="--t:${t[2]}"><button class="j-sbtn" data-a="toggle" data-id="${esc(s.id)}" aria-expanded="${open}">
       <span class="j-dot"></span>
       <span class="j-mid"><span class="j-t1">${esc(t[1])} · ${r1(s.dist)} km</span><span class="j-sub">${esc(dShort(s.date))} · ${human(s.dur)} · ${rate(s)}</span></span>
-      <span class="j-right">${s.dplus ? r0(s.dplus) + " m D+" : ""}</span></button>`;
+      <span class="j-right">${s.dplus ? r0(s.dplus) + " m de dénivelé" : ""}</span></button>`;
     if (open) {
       const facts = [
         s.fc && ["FC moyenne", r0(s.fc) + " bpm"],
@@ -208,7 +218,7 @@
       <section class="j-goal"><div class="j-eyebrow">Cette semaine</div>
         <div class="j-big"><b>${r1(km)}</b> <span>/ ${r0(goal)} km</span></div>
         <div class="j-bar"><span style="width:${Math.min(100, (km / goal) * 100)}%"></span></div>
-        <div class="j-muted">${wk.length} ${C.word}${wk.length > 1 ? "s" : ""} · ${wk.length ? human(sum(wk, (s) => s.dur)) : "0 min"} · ${r0(sum(wk, (s) => s.dplus))} m D+ ${weight() ? " · " + r0(sum(wk, kcal)) + " kcal" : ""}${km >= goal ? " · objectif atteint" : ""}</div></section>
+        <div class="j-muted">${wk.length} ${C.word}${wk.length > 1 ? "s" : ""} · ${wk.length ? human(sum(wk, (s) => s.dur)) : "0 min"} · ${r0(sum(wk, (s) => s.dplus))} m de dénivelé ${weight() ? " · " + r0(sum(wk, kcal)) + " kcal" : ""}${km >= goal ? " · objectif atteint" : ""}</div></section>
       <button class="j-btn primary big" data-a="add">Ajouter une ${C.word}</button>`;
     const worn = S.gear.filter((g) => !g.retired && gearKm(g.id) >= g.limit * 0.85);
     worn.forEach((g) => { h += `<section class="j-alert"><b>${esc(g.name)} : ${r0(gearKm(g.id))} km</b><span>${gearKm(g.id) >= g.limit ? "Durée de vie conseillée dépassée" : "Bientôt en fin de vie"} (${r0(g.limit)} km). Pensez à ${SPORT === "course" ? "les remplacer" : "vérifier la chaîne"}.</span></section>`; });
@@ -299,7 +309,7 @@
     }
     const lg = best(S.sessions, (s) => s.dist); rows.push([`Plus longue ${C.word}`, r1(lg.dist) + " km", `${human(lg.dur)} · ${dShort(lg.date)}`]);
     const du = best(S.sessions, (s) => s.dur); rows.push([`Plus longue durée`, human(du.dur), `${r1(du.dist)} km · ${dShort(du.date)}`]);
-    const dp = best(S.sessions, (s) => s.dplus || 0); if (dp.dplus) rows.push(["Plus gros dénivelé", r0(dp.dplus) + " m D+", `${r1(dp.dist)} km · ${dShort(dp.date)}`]);
+    const dp = best(S.sessions, (s) => s.dplus || 0); if (dp.dplus) rows.push(["Plus gros dénivelé", r0(dp.dplus) + " m de dénivelé", `${r1(dp.dist)} km · ${dShort(dp.date)}`]);
     const wks = {}; S.sessions.forEach((s) => { const k = dKey(weekStart(toDate(s.date))); wks[k] = (wks[k] || 0) + s.dist; });
     const bw = Object.entries(wks).sort((a, b) => b[1] - a[1])[0];
     rows.push(["Plus grosse semaine", r1(bw[1]) + " km", "semaine du " + dShort(bw[0])]);
@@ -355,7 +365,7 @@
     FORM = { id: s ? s.id : null, type: e.type, rpe: e.rpe || 5, route: s ? s.route || null : null };
     const gears = S.gear.filter((g) => !g.retired || g.id === e.gear);
     sheet(`<div class="j-h2">${s ? "Modifier la " + C.word : "Nouvelle " + C.word}</div>${pre && pre.plan ? `<p class="j-muted j-pre">Séance prévue : ${esc(pre.plan)}. Ajustez la distance et indiquez la durée réelle.</p>` : ""}
-      ${SPORT === "course" ? `<div class="j-gpx"><label class="j-btn sm" for="f-gpx">${FORM.route ? "Remplacer le fichier GPX" : "Importer depuis ma montre (GPX)"}</label><input type="file" id="f-gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+      ${SPORT === "course" ? `<div class="j-gpx"><label class="j-btn sm" for="f-gpx">${FORM.route ? "Remplacer le fichier GPX" : (window.TempoImport ? "Importer depuis ma montre (GPX, FIT, TCX)" : "Importer depuis ma montre (GPX)")}</label><input type="file" id="f-gpx" accept=".gpx,.fit,.tcx,.gz,application/gpx+xml,application/xml,text/xml,application/octet-stream" hidden>
         <details><summary>Où trouver ce fichier ?</summary><p>Strava : ouvrez l'activité sur strava.com, menu « … » puis « Exporter GPX ». Garmin Connect : ouvrez l'activité, roue dentée puis « Exporter au format GPX ». Coros, Suunto et Polar proposent aussi l'export GPX dans leur application. Distance, durée, dénivelé, date et fréquence cardiaque se remplissent seuls.</p></details>
         <div id="f-route">${routeSVG(FORM.route, typeOf(e.type)[2])}</div></div>` : ""}
       <div class="j-chips" role="group" aria-label="Type">${C.types.map((t) => `<button type="button" class="j-chip" data-a="ftype" data-v="${t[0]}" aria-pressed="${t[0] === e.type}" style="--t:${t[2]}">${t[1]}</button>`).join("")}</div>
@@ -367,7 +377,7 @@
       <div class="j-live" id="f-live" aria-live="polite"></div>
       <div class="j-grid">
         <label class="j-f" for="f-date">Date<input id="f-date" type="date" value="${e.date}"></label>
-        <label class="j-f" for="f-dplus">Dénivelé + (m)<input id="f-dplus" inputmode="numeric" value="${e.dplus || ""}" placeholder="optionnel"></label>
+        <label class="j-f" for="f-dplus">Dénivelé, en montée (m)<input id="f-dplus" inputmode="numeric" value="${e.dplus || ""}" placeholder="optionnel"></label>
         <label class="j-f" for="f-fc">FC moyenne (bpm)<input id="f-fc" inputmode="numeric" value="${e.fc || ""}" placeholder="optionnel"></label>
         ${C.power ? `<label class="j-f" for="f-watts">Puissance moy. (W)<input id="f-watts" inputmode="numeric" value="${e.watts || ""}" placeholder="optionnel"></label>` : ""}
       </div>
@@ -426,7 +436,7 @@
         ${k != null ? `<div class="j-end"><span>Calories dépensées</span><b>≈ ${r0(k)} kcal</b>
           <small>${r1(dist)} km · ${human(dur)} · ${rate(s)} · soit ≈ ${r1(k / 285)} parts de pizza</small>
           ${s.watts && C.speed ? "<small>D'après la puissance mesurée</small>" : `<small>Poids utilisé : ${r1(weight())} kg${profKg() ? " (votre profil)" : ""}</small>`}</div>`
-          : `<div class="j-end"><span>${r1(dist)} km</span><b>${human(dur)}</b><small>${rate(s)}</small></div><p class="j-muted">${NOKCAL}</p>`}
+          : `<div class="j-end"><span>${C.word[0].toUpperCase() + C.word.slice(1)}</span><b>${r1(dist)} km</b><small>${human(dur)} · ${rate(s)}</small></div><p class="j-muted">${NOKCAL}</p>`}
         ${isRec ? `<div class="j-alert"><b>Nouveau record</b><span>${C.word[0].toUpperCase() + C.word.slice(1)} la plus longue : ${r1(dist)} km</span></div>` : ""}
         <div class="j-row end">${window.TempoShare ? `<button class="j-btn" data-a="share" data-id="${esc(s.id)}">Partager en image</button>` : ""}<button class="j-btn primary" data-a="close">Fermer</button></div>`);
     },
@@ -468,7 +478,13 @@
     const f = e.target.files[0];
     try {
       if (f.size > 25e6) throw new Error("taille");
-      const g = parseGPX(await f.text());
+      let g;
+      if (window.TempoImport && !/\.gpx$/i.test(f.name)) {
+        // FIT, TCX (et .gz) : même lecture que « Importer (montre, Strava) »
+        const a = await window.TempoImport.readFile(f), d = a.start;
+        g = { km: Math.round((a.km || 0) * 100) / 100, dur: Math.round(a.dur || 0), dplus: a.dplus, fc: a.fc, route: a.route || null, name: a.name || "",
+          date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") };
+      } else g = parseGPX(await f.text());
       if (!(g.km > 0)) throw new Error("vide");
       $("#f-dist").value = String(g.km).replace(".", ",");
       if (g.dur > 0) $("#f-dur").value = human(g.dur);
@@ -476,12 +492,12 @@
       if (g.dplus) $("#f-dplus").value = g.dplus;
       if (g.fc) $("#f-fc").value = g.fc;
       if (g.name && !$("#f-note").value.trim()) $("#f-note").value = g.name;
-      FORM.route = g.route;
-      $("#f-route").innerHTML = routeSVG(g.route, typeOf(FORM.type)[2]);
+      FORM.route = g.route || null;
+      $("#f-route").innerHTML = g.route ? routeSVG(g.route, typeOf(FORM.type)[2]) : "";
       live();
       toast(`Sortie importée : ${r1(g.km)} km${g.dur ? " en " + human(g.dur) : ""}`);
     } catch (err) {
-      toast(err && err.message === "taille" ? "Fichier trop lourd" : "Fichier GPX illisible : exportez l'activité au format GPX");
+      toast(err && err.message === "taille" ? "Fichier trop lourd" : "Fichier illisible : exportez l'activité au format GPX, FIT ou TCX");
     }
     e.target.value = "";
   });
@@ -493,7 +509,7 @@
   TS.watch(C.key, (v) => {
     if (!v) return;
     S.sessions = v.sessions || []; S.gear = v.gear || [];
-    S.settings = Object.assign({ goal: C.goal }, v.settings || {});
+    S.settings = Object.assign({ goal: defGoal(S.sessions) }, v.settings || {});
     sortS(); render();
   });
   const syncEl = document.getElementById("j-sync");

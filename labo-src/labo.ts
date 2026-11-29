@@ -5,7 +5,7 @@
 import { PixelCanvas } from "./pixel/canvas";
 import { drawAthlete, type ExerciseId } from "./pixel/athlete";
 import { drawPlate } from "./pixel/food";
-import { EX_SIZE, drawMove, moveFor, stillOf, type MoveId, type Work } from "./pixel/moves";
+import { EX_SIZE, MOVES, drawMove, moveFor, stillOf, type MoveId, type Work } from "./pixel/moves";
 
 type Kind = ExerciseId | "plate";
 
@@ -18,14 +18,19 @@ const byPage: Record<string, Kind> = {
   "allure.html": "run",
   "zones-cardiaques.html": "run",
   "tests.html": "run",
+  "rugby.html": "rugby",
   "multisport.html": "rugby",
   "nutrition.html": "plate",
   "calories.html": "plate",
   "compte.html": "curl",
   "apropos.html": "pullup",
+  "bienvenue.html": "squat",
+  "programme.html": "squat",
+  "progres.html": "curl",
 };
 const bySport: Record<string, Kind> = { fonte: "bench", piste: "run", coeur: "run", velo: "run", jauge: "plate", accueil: "squat" };
 
+const labSrc = (document.currentScript as HTMLScriptElement | null)?.src ?? location.href;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function mountBadge() {
@@ -215,18 +220,63 @@ function mountExercises(root: ParentNode = document) {
   }
 }
 
+/** Espace rugby : chaque emplacement .rg-px reçoit son animation (mouvement et muscles dans les attributs). */
+function mountRugby(root: ParentNode = document) {
+  for (const el of root.querySelectorAll<HTMLElement>(".rg-px:not(.lb-px)")) {
+    const id = el.dataset.move as MoveId;
+    if (!id || !(id in MOVES)) continue;
+    el.classList.add("lb-px");
+    exCanvas(el, id, id + (el.dataset.work || ""), "lb-ex", workOf(el.dataset.work || "", el.dataset.sec || ""));
+  }
+}
+
 function watchExercises() {
-  if (!document.getElementById("carnet")) return;
-  mountExercises();
+  const carnet = !!document.getElementById("carnet"), rugby = !!document.querySelector("#r-sheet, #bv-app");
+  if (!carnet && !rugby) return;
+  const mountAll = () => { if (carnet) mountExercises(); mountRugby(); };
+  mountAll();
   let queued = false;
   new MutationObserver(() => {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; mountExercises(); });
+    requestAnimationFrame(() => { queued = false; mountAll(); });
   }).observe(document.body, { childList: true, subtree: true });
 }
 
-const SPARK = ".btn, .j-btn.primary, .j-fab, #carnet .btn.primary, .gnav a";
+/* ---------- Défilement fluide (Lenis, chargé à la demande) ---------- */
+
+type LenisCtor = new (o: Record<string, unknown>) => { stop(): void; start(): void };
+
+/** Page bloquée par une feuille ou un menu ouvert : on laisse faire le navigateur. */
+const scrollLocked = () => {
+  const h = getComputedStyle(document.documentElement).overflowY;
+  const b = getComputedStyle(document.body).overflowY;
+  return h === "hidden" || b === "hidden" || h === "clip" || b === "clip";
+};
+
+function smoothScroll() {
+  // Au doigt, le défilement natif reste ; on lisse la molette et le pavé tactile.
+  if (reduce || !matchMedia("(pointer: fine)").matches) return;
+  const s = document.createElement("script");
+  s.src = new URL("vendor/lenis.min.js", labSrc).href;
+  s.async = true;
+  s.onload = () => {
+    const Lenis = (window as unknown as { Lenis?: LenisCtor }).Lenis;
+    if (!Lenis) return;
+    new Lenis({
+      autoRaf: true,
+      lerp: 0.095,
+      wheelMultiplier: 1,
+      anchors: { offset: -80 },
+      allowNestedScroll: true,
+      prevent: (node: HTMLElement) => !!node.closest?.("[role=dialog], dialog, .j-sheet, .sheet, .xp-panel, .gnav-menu, [data-lenis-prevent]"),
+      virtualScroll: () => !scrollLocked(),
+    });
+  };
+  document.head.append(s);
+}
+
+const SPARK = ".btn, .j-btn.primary, .j-fab, #carnet .btn.primary, .gnav a, .bv-cta:not(.ghost)";
 const colors = ["var(--accent)", "#ffffff", "#ffa557", "#9a83ff"];
 
 function sparks(e: PointerEvent) {
@@ -254,6 +304,7 @@ function init() {
   mountHomeTiles();
   mountQuick();
   watchExercises();
+  smoothScroll();
   document.addEventListener("pointerdown", sparks, { passive: true });
 }
 

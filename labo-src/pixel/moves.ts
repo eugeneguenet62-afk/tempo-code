@@ -9,9 +9,28 @@ import type { P, Pose } from "./athlete";
 type Limbs = Pose & { el2?: P; wr2?: P; kn2?: P; an2?: P };
 type Scene =
   | "floor" | "bench" | "incline" | "lowbench" | "rearbench" | "pullbar" | "dips" | "seat"
-  | "box" | "wall" | "legpress" | "rower" | "bike" | "sled" | "step" | "mat";
+  | "box" | "wall" | "legpress" | "rower" | "bike" | "sled" | "step" | "mat" | "wallR" | "grass" | "benchR";
 type Gear = "none" | "bar" | "db" | "kb" | "ball" | "wheel" | "plate" | "rope" | "wave" | "handle";
-type Move = { keys: Limbs[]; period: number; scene?: Scene; gear?: Gear; size?: number; cable?: P; behind?: boolean; hold?: boolean; skip?: "farleg" };
+type Kit = "me" | "opp";
+/** Contexte passé aux effets (ballon, plots, traits de vitesse) : instant, avancée dans la boucle, poses. */
+type Ctx = { t: number; u: number; p: Limbs; o: Limbs[] };
+type Other = { keys?: Limbs[]; flip?: boolean; kit?: Kit; front?: boolean; lying?: boolean };
+type Move = {
+  keys?: Limbs[]; period: number; scene?: Scene; gear?: Gear; size?: number; cable?: P; behind?: boolean; hold?: boolean; skip?: "farleg";
+  /** Interpolation continue (course) au lieu de marquer chaque pose. */
+  flow?: boolean;
+  /** Chorégraphie libre : pose du joueur et des autres selon l'avancée u (0 à 1). */
+  frame?: (u: number, t: number) => { p: Limbs; o?: Limbs[]; k?: number };
+  /** Autres joueurs (partenaire, adversaire), dessinés en miroir s'ils font face. */
+  others?: Other[];
+  /** Le bras proche du joueur repasse devant les autres (plaquage). */
+  armOver?: boolean;
+  lying?: boolean;
+  fx?: (h: Half, c: Ctx) => void;
+  fxBack?: (h: Half, c: Ctx) => void;
+  /** Moment montré en image fixe (0 à 1). */
+  still?: number;
+};
 
 /** Pose en 14 nombres : tête, épaule, coude, poignet, hanche, genou, cheville (x, y). */
 function q(n: number[], far: Partial<Record<"el2" | "wr2" | "kn2" | "an2", P>> = {}): Limbs {
@@ -32,7 +51,440 @@ const SUPINE = [6, 39, 10, 42, 15, 43, 20, 43, 22, 42, 30, 42, 38, 42];
 const SEATED = [23, 13, 22, 18, 22, 25, 24, 31, 21, 31, 29, 31, 30, 43];
 const PULL_HANG = [26, 12, 24, 16, 24, 11, 24, 6, 23, 28, 24, 35, 24, 42];
 
-const M = {
+/* ---------- Espace rugby : course, conditioning, prévention et technique ---------- */
+
+const tr = (arr: number[], dx: number, dy = 0) => arr.map((v, i) => (i % 2 ? v + dy : v + dx));
+const trP = (p: Limbs, dx: number, dy = 0): Limbs => {
+  const out = {} as Record<string, P>;
+  for (const [k, v] of Object.entries(p)) if (v) out[k] = [(v as P)[0] + dx, (v as P)[1] + dy];
+  return out as unknown as Limbs;
+};
+const sm = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+const seg = (u: number, a: number, b: number) => sm((u - a) / (b - a));
+const L = (a: Limbs, b: Limbs, k: number) => lerpPose(a, b, k);
+/** Enchaîne des poses à des instants donnés (u croissants) ; entre deux, transition douce. */
+function track(u: number, steps: [number, Limbs][]): Limbs {
+  if (u <= steps[0][0]) return steps[0][1];
+  for (let i = 1; i < steps.length; i++) if (u <= steps[i][0]) return L(steps[i - 1][1], steps[i][1], seg(u, steps[i - 1][0], steps[i][0]));
+  return steps[steps.length - 1][1];
+}
+/** Même chose pour un point (ballon). */
+function trackP(u: number, steps: [number, P][], arc = 0): P {
+  if (u <= steps[0][0]) return steps[0][1];
+  for (let i = 1; i < steps.length; i++)
+    if (u <= steps[i][0]) {
+      const k = (u - steps[i - 1][0]) / (steps[i][0] - steps[i - 1][0]);
+      const a = steps[i - 1][1], b = steps[i][1];
+      return [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - Math.sin(Math.PI * k) * arc];
+    }
+  return steps[steps.length - 1][1];
+}
+
+// Course : 4 poses, jambes et bras qui alternent. Les membres éloignés sont toujours décrits.
+function runKeys(lean: number, amp: number): Limbs[] {
+  const a = amp;
+  const r1 = q([27 + lean, 10, 25 + lean, 15, 21 + lean, 20, 19 + lean, 26, 23, 27, 23 + 6 * a, 27 - 3 * a, 23 + 5 * a, 35 - 2 * a],
+    { kn2: [23 - 4 * a, 35 - 1 * a], an2: [23 - 10 * a, 39 + 0 * a], el2: [28 + lean, 20], wr2: [31 + lean, 16 + 2 * (1 - a)] });
+  const r2 = q([27 + lean, 9, 25 + lean, 14, 24 + lean, 21, 27 + lean, 24, 23, 26, 25, 34, 23, 42],
+    { kn2: [23 + 1 * a, 31], an2: [19 - 1 * a, 35], el2: [24 + lean, 21], wr2: [27 + lean, 24] });
+  const sw = (x: Limbs): Limbs => ({ ...x, kn: x.kn2!, an: x.an2!, kn2: x.kn, an2: x.an, el: x.el2!, wr: x.wr2!, el2: x.el, wr2: x.wr });
+  return [r1, r2, sw(r1), sw(r2)];
+}
+const RUN = runKeys(3, 1);
+const JOG = runKeys(1, 0.7);
+const WALK = runKeys(0, 0.4);
+/** Pose de course à l'instant t (période en secondes), décalée de dx. */
+function runAt(keys: Limbs[], t: number, period: number, dx = 0, dy = 0): Limbs {
+  const f = (((t / period) % 1) + 1) % 1 * keys.length, i = Math.floor(f), l = f - i;
+  return trP(L(keys[i], keys[(i + 1) % keys.length], l * l * (3 - 2 * l)), dx, dy);
+}
+
+// Traits de vitesse au sol, qui défilent vers la gauche
+function speed(h: Half, t: number, v = 40) {
+  for (let i = 0; i < 5; i++) {
+    const x = ((i * 11 - t * v) % 55 + 55) % 55 - 4;
+    h.rect(x, 44.5, 3, 0.5, C.dash);
+  }
+}
+const CONE = hex("#8a90b0");
+function cone(h: Half, x: number) {
+  h.rect(x - 2, 44, 4, 1, CONE);
+  h.rect(x - 1.5, 42, 3, 2, CONE);
+  h.rect(x - 1, 40.5, 2, 1.5, CONE);
+  h.rect(x - 1.5, 42.5, 3, 0.5, STEEL_L);
+}
+const BALL = hex("#eef0f6");
+const BALL_S = hex("#9aa0c0");
+/** Ballon de rugby (ovale) vu de côté, a = angle en radians. */
+function rball(h: Half, x: number, y: number, a = -0.25) {
+  const dx = Math.cos(a) * 1.6, dy = Math.sin(a) * 1.6;
+  h.capsule(x - dx, y - dy, x + dx, y + dy, 1.45, BALL);
+  h.capsule(x - dx * 0.55, y - dy * 0.55 - 0.3, x + dx * 0.55, y + dy * 0.55 - 0.3, 0.25, BALL_S);
+}
+const handBall = (p: Limbs, ox = 1.6, oy = 0): P => [p.wr[0] + ox, p.wr[1] + oy];
+
+// Poses de jeu
+const HOLD = at(STAND, { 4: 28, 5: 21, 6: 31, 7: 21 });
+const HOLDF = { el2: [27, 21] as P, wr2: [30, 21] as P };
+const PASSX = at(STAND, { 4: 30, 5: 18, 6: 36, 7: 17 });
+const PASSXF = { el2: [29, 18] as P, wr2: [35, 17] as P };
+const CATCH = at(STAND, { 4: 30, 5: 16, 6: 34, 7: 12 });
+const CATCHF = { el2: [29, 16] as P, wr2: [33, 12] as P };
+const withArms = (p: Limbs, from: Limbs): Limbs => ({ ...p, el: from.el, wr: from.wr, el2: from.el2, wr2: from.wr2 });
+const armsOf = (base: number[], far: Partial<Record<"el2" | "wr2", P>>, dx = 0) => trP(q(base, far), dx);
+
+// Mêlée : position basse, dos plat, tête haute
+const SCRUM = [33, 24, 29, 27, 33, 32, 37, 31, 17, 28, 22, 35, 20, 43];
+const SCRUMF = { kn2: [19, 35] as P, an2: [14, 43] as P, el2: [31, 33] as P, wr2: [33, 38] as P };
+
+const RUGBY = {
+  /* Conditioning */
+  sprint: { period: 0.55, flow: true, keys: RUN, still: 0.1, fx: (h: Half, c: Ctx) => speed(h, c.t, 60) },
+  jog: { period: 0.8, flow: true, keys: JOG, still: 0.1, fx: (h: Half, c: Ctx) => speed(h, c.t, 22) },
+  walk: { period: 1.2, flow: true, keys: WALK, still: 0.1, fx: (h: Half, c: Ctx) => speed(h, c.t, 8) },
+  rest: {
+    period: 2.6, hold: true,
+    keys: [q(at(STAND, { 4: 19, 5: 21, 6: 24, 7: 26 }), { el2: [19, 21], wr2: [24, 26] }), q(at(STAND, { 1: 9, 3: 14, 4: 19, 5: 20, 6: 24, 7: 26 }), { el2: [19, 20], wr2: [24, 26] })],
+  },
+  ready: {
+    period: 1.6, hold: true,
+    keys: [
+      q([32, 18, 29, 22, 32, 28, 29, 33, 22, 31, 28, 36, 28, 43], { kn2: [19, 38], an2: [14, 43], el2: [24, 26], wr2: [21, 31] }),
+      q([32, 19, 29, 23, 32, 29, 29, 34, 22, 32, 28, 37, 28, 43], { kn2: [19, 39], an2: [14, 43], el2: [24, 27], wr2: [21, 32] }),
+    ],
+  },
+  dive: {
+    period: 3.4,
+    keys: [
+      trP(RUN[0], -10),
+      q([36, 30, 32, 32, 37, 32, 41, 33, 21, 32, 13, 32, 6, 32], { kn2: [13, 33], an2: [6, 33], el2: [36, 33], wr2: [40, 34] }),
+      q([37, 40, 33, 42, 37, 43, 41, 43, 21, 43, 13, 43, 6, 43], { kn2: [13, 43], an2: [6, 43], el2: [36, 43], wr2: [40, 43] }),
+      q([31, 27, 29, 32, 30, 38, 31, 44, 21, 36, 25, 43, 17, 43], { kn2: [24, 43], an2: [16, 43], el2: [29, 38], wr2: [30, 44] }),
+      q(STAND, { kn2: [23, 35], an2: [23, 43], el2: [24, 22], wr2: [25, 29] }),
+    ],
+    fx: (h: Half, c: Ctx) => { if (c.u < 0.2) speed(h, c.t, 40); },
+  },
+  cut: {
+    period: 1.8,
+    frame: (u: number, t: number) => {
+      const plant = q([25, 17, 24, 22, 29, 24, 33, 22, 21, 31, 29, 36, 34, 43], { kn2: [17, 37], an2: [15, 43], el2: [19, 26], wr2: [16, 30] });
+      if (u < 0.4) return { p: runAt(RUN, t, 0.5, -10 + u * 22) };
+      if (u < 0.6) return { p: L(runAt(RUN, t, 0.5, -1), plant, seg(u, 0.4, 0.5)) };
+      return { p: L(plant, runAt(RUN, t, 0.5, (u - 0.6) * 20), seg(u, 0.6, 0.72)) };
+    },
+    fxBack: (h: Half) => cone(h, 38),
+  },
+  /* Prévention */
+  slider: {
+    period: 2.6, scene: "mat",
+    keys: [q([6, 40, 10, 42, 14, 43, 18, 43, 21, 36, 29, 33, 32, 43]), q([6, 40, 10, 42, 14, 43, 18, 43, 21, 39, 29, 39, 37, 43])],
+    fx: (h: Half, c: Ctx) => h.rect(c.p.an[0] - 1, 44.5, 5, 0.6, STEEL_L),
+  },
+  squeeze: {
+    period: 2.2, scene: "mat", hold: true,
+    keys: [q([6, 40, 10, 42, 14, 43, 18, 43, 21, 42, 28, 34, 32, 43]), q([6, 40, 10, 42, 14, 43, 18, 43, 21, 42, 28, 34.5, 32, 43])],
+    fx: (h: Half, c: Ctx) => { const r = 2.4 - 0.4 * Math.sin(c.u * Math.PI * 2) ** 2; h.disc(c.p.kn[0] - 1, c.p.kn[1] + 1, r, C.ball); h.rect(c.p.kn[0] - 2, c.p.kn[1], 1.5, 0.6, C.ballL); },
+  },
+  extrot: {
+    period: 2.2, cable: [45, 23],
+    keys: [q(at(STAND, { 4: 24, 5: 22, 6: 31, 7: 22 })), q(at(STAND, { 4: 24, 5: 22, 6: 26, 7: 21 }))],
+  },
+  ytw: {
+    period: 2.4, scene: "mat",
+    keys: [q([38, 41, 34, 42, 39, 43, 44, 43, 22, 43, 14, 43, 6, 43]), q([38, 40, 34, 42, 39, 40, 44, 37, 22, 43, 14, 43, 6, 43]), q([38, 40, 34, 42, 33, 37, 34, 32, 22, 43, 14, 43, 6, 43])],
+  },
+  scap: { period: 1.8, keys: [q(at(PLANK_UP, { 1: 27, 3: 30, 5: 37.5 })), q(at(PLANK_UP, { 1: 31, 3: 34, 5: 39.5, 9: 37 }))] },
+  shtap: {
+    period: 1.6, keys: [q(at(PLANK_UP, { 10: 12, 12: 3 }), { el2: [33, 38], wr2: [33, 45] }), q(at(PLANK_UP, { 4: 31, 5: 36, 6: 33, 7: 31, 10: 12, 12: 3 }), { el2: [33, 38], wr2: [33, 45] })],
+  },
+  neck: {
+    period: 2.6, hold: true,
+    keys: [q(at(STAND, { 4: 31, 5: 16, 6: 30, 7: 10 })), q(at(STAND, { 0: 25.5, 4: 31, 5: 16, 6: 30.5, 7: 10 }))],
+  },
+  balance: {
+    period: 2.8, hold: true,
+    keys: [q(at(STAND, { 4: 28, 5: 20, 6: 33, 7: 23 }), { kn2: [29, 30], an2: [27, 37], el2: [19, 21], wr2: [15, 24] }), q(at(STAND, { 0: 26, 2: 25, 4: 29, 5: 20, 6: 34, 7: 22 }), { kn2: [29, 30], an2: [27, 37], el2: [20, 21], wr2: [16, 23] })],
+  },
+  hipopen: {
+    period: 2.4,
+    keys: [q(STAND, { kn2: [23, 35], an2: [23, 43] }), q(at(STAND, { 10: 30, 11: 28, 12: 29, 13: 36 }), { kn2: [23, 35], an2: [23, 43] }), q(at(STAND, { 10: 26, 11: 27, 12: 25, 13: 34 }), { kn2: [23, 35], an2: [23, 43] })],
+  },
+  squatbw: { period: 2.2, keys: [q(at(STAND, { 4: 28, 5: 19, 6: 34, 7: 19 })), q(at(SQ_LOW, { 4: 27, 5: 26, 6: 33, 7: 25 }))] },
+  highknees: {
+    period: 0.5, flow: true,
+    keys: [
+      q(at(STAND, { 10: 30, 11: 27, 12: 29, 13: 35 }), { kn2: [23, 35], an2: [23, 43], el2: [27, 20], wr2: [30, 16], ...{} }),
+      q(STAND, { kn2: [27, 31], an2: [26, 39] }),
+      q(STAND, { kn2: [30, 27], an2: [29, 35], el2: [21, 21], wr2: [21, 27] }),
+      q(STAND, { kn2: [27, 31], an2: [26, 39] }),
+    ],
+  },
+  pogo: { period: 0.6, flow: true, keys: [q(STAND), q(tr(STAND, 0, -3)), q(STAND), q(at(STAND, { 1: 11, 3: 16, 9: 28, 11: 35 }))] },
+  hipflex: {
+    period: 3, hold: true,
+    keys: [q([24, 17, 23, 22, 26, 28, 30, 33, 21, 34, 30, 35, 30, 43], { kn2: [17, 43], an2: [9, 43] }), q([25, 17, 24, 22, 27, 28, 31, 33, 23, 35, 31, 35, 30, 43], { kn2: [17, 43], an2: [9, 43] })],
+  },
+  hamstr: {
+    period: 3, hold: true, scene: "benchR",
+    keys: [q([31, 15, 28, 19, 32, 24, 35, 29, 22, 28, 30, 31, 38, 31], { kn2: [22, 35], an2: [22, 43] }), q([33, 18, 30, 21, 34, 26, 37, 30, 22, 29, 30, 31, 38, 31], { kn2: [22, 36], an2: [22, 43] })],
+  },
+  calfstr: {
+    period: 3, hold: true, scene: "wallR",
+    keys: [q([34, 14, 30, 18, 36, 18, 41, 17, 24, 28, 30, 35, 30, 43], { kn2: [19, 36], an2: [13, 43] }), q([35, 14, 31, 18, 36, 18, 41, 17, 25, 28, 31, 35, 30, 43], { kn2: [20, 36], an2: [13, 43] })],
+  },
+  child: {
+    period: 3.4, hold: true, scene: "mat",
+    keys: [q([36, 39, 31, 39, 38, 43, 44, 43, 19, 38, 26, 43, 18, 43]), q([36, 38, 31, 38, 38, 43, 44, 43, 19, 37, 26, 43, 18, 43])],
+  },
+  tibial: {
+    period: 1.8, scene: "wall",
+    keys: [q([14, 10, 12, 15, 13, 22, 15, 28, 12, 27, 18, 35, 23, 43]), q([14, 10, 12, 15, 13, 22, 15, 28, 12, 27, 16, 35, 23, 43])],
+  },
+  breathe: {
+    period: 4, hold: true, scene: "mat",
+    keys: [q([6, 40, 10, 42, 14, 43, 19, 43, 21, 42, 28, 35, 32, 43]), q([6, 39.5, 10, 41.3, 14, 43, 19, 43, 21, 42, 28, 35, 32, 43])],
+  },
+
+  /* Technique : passes */
+  passwall: {
+    period: 2.4, scene: "wallR",
+    frame: (u: number) => {
+      const H = q(HOLD, HOLDF), X = q(PASSX, PASSXF), Cc = q(CATCH, CATCHF);
+      return { p: trP(track(u, [[0.15, H], [0.27, X], [0.45, H], [0.62, Cc], [0.78, Cc], [0.95, H]]), -10) };
+    },
+    fx: (h: Half, c: Ctx) => {
+      const b = trackP(c.u, [[0.25, handBall(c.p)], [0.45, [41.5, 17]], [0.7, [25.5, 13]]], 2);
+      rball(h, c.u > 0.7 ? handBall(c.p)[0] : b[0], c.u > 0.7 ? handBall(c.p)[1] : b[1], c.u > 0.25 && c.u < 0.7 ? -0.2 + Math.sin(c.t * 30) * 0.15 : -0.25);
+    },
+  },
+  passrun: {
+    period: 2.2, others: [{ kit: "me" }],
+    frame: (u: number, t: number) => {
+      const legsA = runAt(JOG, t, 0.7, 6), legsB = runAt(JOG, t + 0.2, 0.7, -12);
+      const aHold = trP(q(HOLD, HOLDF), 6), aPass = trP(q(at(STAND, { 4: 20, 5: 20, 6: 15, 7: 22 }), { el2: [21, 20], wr2: [16, 21] }), 6);
+      const bCatch = trP(q(CATCH, CATCHF), -12), bHold = trP(q(HOLD, HOLDF), -12);
+      const A = withArms(legsA, track(u, [[0.25, aHold], [0.38, aPass], [0.6, aPass], [0.8, aHold]]));
+      const B = withArms(legsB, track(u, [[0.2, bHold], [0.35, bCatch], [0.55, bCatch], [0.7, bHold]]));
+      return { p: A, o: [B] };
+    },
+    fx: (h: Half, c: Ctx) => {
+      speed(h, c.t, 22);
+      const B = c.o[0];
+      const pos = c.u < 0.36 ? handBall(c.p) : c.u < 0.52 ? trackP(c.u, [[0.36, [21, 22]], [0.52, handBall(B)]], 2) : handBall(B);
+      if (c.u < 0.92) rball(h, pos[0], pos[1]);
+    },
+  },
+  pop: {
+    period: 2.6, others: [{ kit: "me", front: true }],
+    frame: (u: number, t: number) => {
+      const A = trP(track(u, [[0.3, q(HOLD, HOLDF)], [0.45, q(at(STAND, { 4: 27, 5: 17, 6: 30, 7: 13 }), { el2: [26, 17], wr2: [29, 13] })], [0.7, q(HOLD, HOLDF)]]), 6);
+      const bx = -26 + u * 46;
+      const B = withArms(runAt(RUN, t, 0.5, bx), u < 0.42 ? trP(q(CATCH, CATCHF), bx) : trP(q(HOLD, HOLDF), bx));
+      return { p: A, o: [B] };
+    },
+    fx: (h: Half, c: Ctx) => {
+      const B = c.o[0];
+      if (c.u < 0.4) rball(h, handBall(c.p)[0], handBall(c.p)[1]);
+      else if (c.u < 0.5) { const b = trackP(c.u, [[0.4, [33, 15]], [0.5, handBall(B)]], 4); rball(h, b[0], b[1], -0.6); }
+      else if (B.wr[0] < 50) rball(h, handBall(B)[0], handBall(B)[1]);
+    },
+  },
+  dummy: {
+    period: 2.8, others: [{ kit: "opp", flip: true }],
+    frame: (u: number, t: number) => {
+      const swing = q(at(STAND, { 4: 20, 5: 20, 6: 16, 7: 22 }), { el2: [21, 20], wr2: [17, 21] });
+      const ax = u < 0.45 ? -12 + u * 10 : -7.5 + (u - 0.45) * 52;
+      const legs = runAt(u < 0.45 ? JOG : RUN, t, u < 0.45 ? 0.7 : 0.5, ax);
+      const arms = trP(track(u, [[0.25, q(HOLD, HOLDF)], [0.36, swing], [0.42, swing], [0.52, q(HOLD, HOLDF)]]), ax);
+      const lean = seg(u, 0.32, 0.45) * (1 - seg(u, 0.75, 0.95));
+      const D = trP(q(at(STAND, { 0: 25 - 3 * lean, 2: 24 - 2 * lean, 4: 27, 5: 21, 6: 30, 7: 22, 10: 26, 11: 36 }), { kn2: [21, 36], an2: [20, 43] }), -10);
+      return { p: withArms(legs, arms), o: [D] };
+    },
+    fx: (h: Half, c: Ctx) => { if (c.p.wr[0] < 50) rball(h, handBall(c.p)[0], handBall(c.p)[1]); },
+  },
+  sidestep: {
+    period: 1.9,
+    frame: (u: number, t: number) => {
+      const plant = q([25, 17, 24, 22, 28, 22, 31, 22, 21, 31, 29, 36, 34, 43], { kn2: [17, 37], an2: [15, 43], el2: [19, 26], wr2: [16, 30] });
+      const holdArms = (dx: number) => trP(q(HOLD, HOLDF), dx);
+      if (u < 0.4) return { p: withArms(runAt(RUN, t, 0.5, -10 + u * 22), holdArms(-10 + u * 22)) };
+      if (u < 0.6) return { p: L(withArms(runAt(RUN, t, 0.5, -1), holdArms(-1)), plant, seg(u, 0.4, 0.5)) };
+      const dx = (u - 0.6) * 20;
+      return { p: L(plant, withArms(runAt(RUN, t, 0.5, dx), holdArms(dx)), seg(u, 0.6, 0.72)) };
+    },
+    fxBack: (h: Half) => cone(h, 38),
+    fx: (h: Half, c: Ctx) => rball(h, c.p.wr[0] + 1.6, c.p.wr[1]),
+  },
+  handoff: {
+    period: 2.8, others: [{ kit: "opp", flip: true }],
+    frame: (u: number, t: number) => {
+      const ax = -14 + u * 34;
+      const raff = q(at(STAND, { 4: 30, 5: 17, 6: 36, 7: 16 }), { el2: [22, 22], wr2: [24, 25] });
+      const A = withArms(runAt(RUN, t, 0.5, ax), trP(track(u, [[0.3, q(HOLD, HOLDF)], [0.42, raff], [0.6, raff], [0.7, q(HOLD, HOLDF)]]), ax));
+      const push = seg(u, 0.4, 0.58) * (1 - seg(u, 0.85, 1));
+      const Dp = q(at(STAND, { 0: 22 - 4 * push, 1: 12 + push, 2: 22 - 3 * push, 3: 17, 4: 26, 5: 22, 6: 29, 7: 21, 8: 22, 10: 26, 11: 36 }), { kn2: [19, 36], an2: [17, 43] });
+      return { p: A, o: [trP(Dp, -12)] };
+    },
+    fx: (h: Half, c: Ctx) => { if (c.p.wr[0] < 50) { const w = c.p.wr2 ?? c.p.wr; rball(h, w[0] + 1.5, w[1]); } },
+  },
+
+  /* Plaquage */
+  tackle: {
+    period: 3.2, others: [{ kit: "opp", flip: true, front: true }], armOver: true,
+    frame: (u: number, t: number) => {
+      const T1 = q([25, 22, 21, 25, 24, 30, 27, 29, 14, 31, 20, 36, 18, 43], { kn2: [10, 37], an2: [6, 43], el2: [23, 30], wr2: [26, 30] });
+      const T2 = q([33, 26, 29, 28, 33, 32, 37, 33, 20, 33, 27, 37, 27, 43], { kn2: [16, 38], an2: [11, 43], el2: [32, 31], wr2: [36, 32] });
+      const T3 = q([35, 37, 31, 39, 34, 42, 37, 42, 21, 40, 15, 43, 8, 43], { kn2: [15, 43], an2: [8, 43], el2: [33, 41], wr2: [36, 41] });
+      // porteur (dessiné en miroir) : il court vers la gauche, ballon contre lui
+      const Crun = withArms(runAt(JOG, t, 0.6, -6), trP(q(HOLD, HOLDF), -7));
+      const C2 = q([9, 13, 11, 17, 15, 21, 18, 21, 16, 27, 21, 32, 24, 38], { kn2: [19, 33], an2: [22, 39], el2: [14, 21], wr2: [17, 21] });
+      const C3 = q([4, 40, 8, 42, 12, 39, 15, 38, 18, 42, 25, 39, 30, 43], { kn2: [25, 40], an2: [31, 43], el2: [11, 39], wr2: [14, 38] });
+      const T = track(u, [[0.05, trP(T1, -8)], [0.3, T1], [0.42, T2], [0.62, T3], [0.9, T3], [0.97, trP(T1, -8)]]);
+      const Cc = u < 0.36 ? trP(Crun, (0.36 - u) * -14) : track(u, [[0.36, Crun], [0.46, C2], [0.64, C3], [0.9, C3], [0.97, trP(Crun, -5)]]);
+      return { p: T, o: [Cc] };
+    },
+    fx: (h: Half, c: Ctx) => { const C2 = mirror(c.o[0]); rball(h, C2.wr[0] - 1.6, C2.wr[1], 0.25); },
+    still: 0.45,
+  },
+  /* Ruck */
+  present: {
+    period: 3.4, lying: true,
+    frame: (u: number, t: number) => {
+      const run = withArms(runAt(JOG, t, 0.7, -12), trP(q(HOLD, HOLDF), -12));
+      const kneel = q([26, 22, 25, 27, 28, 31, 30, 30, 22, 36, 27, 43, 19, 43], { kn2: [29, 36], an2: [29, 43], el2: [27, 31], wr2: [29, 31] });
+      const side = q([10, 39, 14, 41, 15, 43, 18, 42, 26, 42, 33, 40, 40, 42], { kn2: [33, 42], an2: [40, 43], el2: [15, 43], wr2: [18, 42] });
+      const place = q([10, 39, 14, 41, 9, 43, 4, 43, 26, 42, 33, 40, 40, 42], { kn2: [33, 42], an2: [40, 43], el2: [9, 43], wr2: [4, 43] });
+      return { p: track(u, [[0.2, run], [0.32, kneel], [0.45, side], [0.6, place], [0.9, place], [0.98, run]]) };
+    },
+    fx: (h: Half, c: Ctx) => rball(h, c.p.wr[0] + (c.u > 0.4 && c.u < 0.92 ? -1.8 : 1.6), Math.min(43.3, c.p.wr[1]), 0),
+    still: 0.65,
+  },
+  cleanout: {
+    period: 2.8, others: [{ kit: "opp", flip: true }],
+    frame: (u: number, t: number) => {
+      const A1 = q([20, 24, 17, 27, 21, 31, 24, 30, 9, 31, 14, 37, 12, 43], { kn2: [5, 38], an2: [2, 43], el2: [20, 31], wr2: [23, 31] });
+      const A2 = q([22, 27, 19, 29, 23, 32, 26, 30, 9, 33, 15, 38, 14, 43], { kn2: [6, 39], an2: [3, 43], el2: [22, 33], wr2: [25, 31] });
+      const A3 = trP(q([24, 25, 21, 27, 25, 30, 28, 28, 11, 31, 18, 37, 17, 43], { kn2: [9, 38], an2: [5, 43], el2: [24, 31], wr2: [27, 29] }), 5);
+      const O1 = q([24, 22, 21, 24, 21, 29, 23, 31, 11, 26, 15, 34, 13, 43], { kn2: [10, 35], an2: [8, 43], el2: [20, 29], wr2: [22, 31] });
+      const O2 = trP(q([20, 15, 19, 20, 21, 25, 23, 27, 14, 30, 16, 37, 13, 43], { kn2: [10, 37], an2: [8, 43], el2: [20, 25], wr2: [22, 27] }), -6);
+      const p = track(u, [[0.05, trP(A1, -8)], [0.32, A1], [0.42, A2], [0.65, A3], [0.85, A3], [0.98, trP(A1, -8)]]);
+      const o = track(u, [[0.4, O1], [0.65, O2], [0.85, O2], [0.98, O1]]);
+      return { p, o: [o] };
+    },
+    fxBack: (h: Half) => rball(h, 27, 43.5, 0),
+    fx: (h: Half, c: Ctx) => { const O = mirror(c.o[0]); h.capsule(O.wr[0] - 1, O.wr[1] - 6, O.wr[0] - 1, O.wr[1] + 5, 2.4, PAD); h.capsule(O.wr[0] - 2, O.wr[1] - 5, O.wr[0] - 2, O.wr[1] + 4, 0.4, CABLE); },
+    still: 0.6,
+  },
+  jackal: {
+    period: 3, others: [{ kit: "opp", lying: true }],
+    frame: (u: number, t: number) => {
+      const bend = q([29, 25, 26, 28, 28, 35, 30, 41, 17, 30, 23, 36, 23, 43], { kn2: [13, 37], an2: [12, 43], el2: [27, 35], wr2: [29, 41] });
+      const pull = q([28, 18, 25, 22, 28, 28, 30, 25, 18, 29, 23, 36, 23, 43], { kn2: [14, 36], an2: [12, 43], el2: [27, 28], wr2: [29, 25] });
+      const run = trP(runAt(JOG, t, 0.7), -14);
+      const p = track(u, [[0.1, run], [0.32, bend], [0.6, bend], [0.75, pull], [0.92, pull], [0.99, trP(run, 0)]]);
+      const lying = q([36, 40, 38, 42, 34, 43, 31, 43, 47, 42, 52, 40, 58, 43], { kn2: [52, 42], an2: [58, 43] });
+      return { p: u < 0.1 ? withArms(run, run) : p, o: [lying] };
+    },
+    fx: (h: Half, c: Ctx) => { const b = c.u > 0.66 && c.u < 0.95 ? handBall(c.p, 0.5, 1.5) : ([31, 43.4] as P); rball(h, b[0], b[1], c.u > 0.66 && c.u < 0.95 ? -0.4 : 0); },
+    still: 0.5,
+  },
+  /* Mêlée */
+  scrumpose: { period: 3, hold: true, keys: [q(SCRUM, SCRUMF), q(tr(SCRUM, 0.5, 0.3), SCRUMF)] },
+  scrumwall: {
+    period: 2.4, hold: true, scene: "wallR",
+    keys: [
+      q([38, 24, 35, 28, 38, 33, 41, 30, 22, 29, 28, 36, 26, 43], { kn2: [19, 35], an2: [15, 42], el2: [37, 33], wr2: [41, 32] }),
+      q([39, 24, 36, 28, 39, 33, 41, 30, 22, 29, 29, 36, 27, 43], { kn2: [20, 35], an2: [15, 42], el2: [38, 33], wr2: [41, 32] }),
+    ],
+  },
+  bind: {
+    period: 3.4, others: [{ kit: "opp", flip: true }],
+    frame: (u: number) => {
+      const crouch = q(tr(SCRUM, -9, 1), SCRUMF);
+      const bound = q(at(tr(SCRUM, -6, 0), { 4: 25, 5: 23, 6: 28, 7: 22 }), SCRUMF);
+      const engaged = q(at(tr(SCRUM, -3, 0), { 4: 28, 5: 23, 6: 31, 7: 23 }), SCRUMF);
+      const p = track(u, [[0.2, crouch], [0.38, bound], [0.58, engaged], [0.85, engaged], [0.97, crouch]]);
+      return { p, o: [p] };
+    },
+  },
+  /* Touche */
+  throwin: {
+    period: 2.4,
+    frame: (u: number) => {
+      const ready = q(at(STAND, { 0: 24, 4: 25, 5: 9, 6: 22, 7: 5 }), { el2: [24, 9], wr2: [21, 5] });
+      const thr = q(at(STAND, { 0: 26, 4: 29, 5: 10, 6: 34, 7: 7 }), { el2: [28, 10], wr2: [33, 7] });
+      return { p: trP(track(u, [[0.25, ready], [0.38, thr], [0.6, thr], [0.85, ready]]), -12) };
+    },
+    fxBack: (h: Half) => { h.rect(43, 4, 1, 42, C.benchD); h.disc(43.5, 6, 2.6, C.bench); h.disc(43.5, 6, 1.4, C.benchD); },
+    fx: (h: Half, c: Ctx) => {
+      if (c.u < 0.36) rball(h, c.p.wr[0] + 1, c.p.wr[1] - 1, -1.2);
+      else if (c.u < 0.6) { const b = trackP(c.u, [[0.36, [23, 5]], [0.6, [43.5, 6]]], 4); rball(h, b[0], b[1], -0.1); }
+      else if (c.u < 0.8) rball(h, 43.5, Math.min(43.4, 6 + (c.u - 0.6) * 200), 0);
+    },
+  },
+  lift: {
+    period: 3, others: [{ kit: "me" }],
+    frame: (u: number) => {
+      const jc = q(at(SQ_LOW, { 4: 25, 5: 27, 6: 28, 7: 24 }), {});
+      const ju = trP(q(at(STAND, { 0: 26, 4: 29, 5: 11, 6: 33, 7: 8 }), { el2: [28, 11], wr2: [32, 8], kn2: [23, 35], an2: [22, 42] }), 0, -6);
+      const lc = trP(q(at(SQ_LOW, { 4: 24, 5: 27, 6: 29, 7: 30 }), {}), -10);
+      const lu = trP(q(at(STAND, { 4: 25, 5: 21, 6: 30, 7: 25 }), { el2: [25, 21], wr2: [30, 26] }), -9);
+      const p = track(u, [[0.15, jc], [0.35, ju], [0.7, ju], [0.9, jc]]);
+      const o = track(u, [[0.15, lc], [0.35, lu], [0.7, lu], [0.9, lc]]);
+      return { p, o: [o] };
+    },
+    fx: (h: Half, c: Ctx) => {
+      if (c.u < 0.45) { const b = trackP(c.u, [[0.2, [50, 12]], [0.45, [34.5, 2.5]]], 2); rball(h, b[0], b[1]); }
+      else if (c.u < 0.9) rball(h, c.p.wr[0] + 1, c.p.wr[1] + 0.5);
+    },
+    still: 0.55,
+  },
+  /* Jeu au pied */
+  punt: {
+    period: 2.4,
+    frame: (u: number) => {
+      const hold = q(at(STAND, { 4: 28, 5: 21, 6: 32, 7: 23 }), { el2: [27, 21], wr2: [31, 23] });
+      const back = q(at(STAND, { 0: 24, 2: 23, 4: 28, 5: 20, 6: 33, 7: 20, 10: 18, 11: 35, 12: 14, 13: 40 }), { el2: [19, 20], wr2: [15, 23], kn2: [24, 35], an2: [24, 43] });
+      const kick = q(at(STAND, { 0: 23, 2: 22, 4: 26, 5: 20, 6: 31, 7: 18, 10: 30, 11: 28, 12: 37, 13: 22 }), { el2: [17, 19], wr2: [12, 21], kn2: [23, 35], an2: [23, 43] });
+      return { p: trP(track(u, [[0.15, hold], [0.35, back], [0.45, kick], [0.65, kick], [0.85, hold]]), -6) };
+    },
+    fx: (h: Half, c: Ctx) => {
+      if (c.u < 0.3) rball(h, c.p.wr[0] + 1, c.p.wr[1] + 1, 0.2);
+      else if (c.u < 0.44) { const b = trackP(c.u, [[0.3, [27, 25]], [0.44, [31, 26]]]); rball(h, b[0], b[1], 0.5); }
+      else if (c.u < 0.7) { const b = trackP(c.u, [[0.44, [32, 22]], [0.7, [56, -10]]]); rball(h, b[0], b[1], c.t * 12); }
+    },
+  },
+  grubber: {
+    period: 2.4,
+    frame: (u: number) => {
+      const hold = q(at(STAND, { 4: 28, 5: 22, 6: 31, 7: 27 }), { el2: [27, 22], wr2: [30, 27] });
+      const back = q(at(STAND, { 0: 27, 2: 25, 4: 29, 5: 21, 6: 33, 7: 24, 10: 18, 11: 35, 12: 15, 13: 40 }), { el2: [20, 20], wr2: [16, 23], kn2: [24, 35], an2: [24, 43] });
+      const kick = q(at(STAND, { 0: 27, 2: 25, 4: 28, 5: 21, 6: 33, 7: 22, 10: 28, 11: 34, 12: 35, 13: 38 }), { el2: [19, 20], wr2: [14, 22], kn2: [23, 35], an2: [23, 43] });
+      return { p: trP(track(u, [[0.15, hold], [0.35, back], [0.45, kick], [0.65, kick], [0.85, hold]]), -8) };
+    },
+    fx: (h: Half, c: Ctx) => {
+      if (c.u < 0.3) rball(h, c.p.wr[0] + 1, c.p.wr[1] + 1, 0.3);
+      else if (c.u < 0.44) { const b = trackP(c.u, [[0.3, [24, 30]], [0.44, [28, 37]]]); rball(h, b[0], b[1], 0.6); }
+      else if (c.u < 0.8) { const k = (c.u - 0.44) / 0.36; const x = 29 + k * 26; const y = 43 - Math.abs(Math.sin(k * Math.PI * 3)) * 4 * (1 - k * 0.6); rball(h, x, y, c.t * 9); }
+    },
+  },
+  highball: {
+    period: 2.8,
+    frame: (u: number) => {
+      const wait = q(at(STAND, { 0: 25, 1: 9, 4: 27, 5: 17, 6: 29, 7: 12 }), { el2: [26, 17], wr2: [28, 12] });
+      const take = q(at(STAND, { 0: 26, 1: 9, 4: 28, 5: 15, 6: 30, 7: 9, 10: 30, 11: 29, 12: 29, 13: 36 }), { el2: [27, 15], wr2: [29, 9], kn2: [23, 35], an2: [23, 43] });
+      const secure = q(at(STAND, { 4: 28, 5: 21, 6: 29, 7: 19 }), { el2: [27, 21], wr2: [28, 19] });
+      return { p: track(u, [[0.3, wait], [0.48, take], [0.58, take], [0.72, secure], [0.9, secure], [0.98, wait]]) };
+    },
+    fx: (h: Half, c: Ctx) => {
+      if (c.u < 0.55) { const b = trackP(c.u, [[0, [44, -4]], [0.55, [c.p.wr[0] + 1, c.p.wr[1] - 1]]]); rball(h, b[0], b[1], 1 + c.t * 2); }
+      else if (c.u < 0.95) rball(h, c.p.wr[0] + 1, c.p.wr[1], -0.6);
+    },
+  },
+} satisfies Record<string, Move>;
+
+
+const BASE = {
   /* ---------- Pousser ---------- */
   bench: { period: 2.4, scene: "bench", gear: "bar", size: 4.5, keys: [q(BENCH_UP), q(BENCH_DN)] },
   dbbench: { period: 2.4, scene: "bench", gear: "db", keys: [q(BENCH_UP), q(BENCH_DN)] },
@@ -313,6 +765,8 @@ const M = {
   jog: { period: 0.9, keys: [q(STAND, { kn2: [21, 35], an2: [16, 41] }), q(at(STAND, { 10: 28, 11: 33, 12: 24, 13: 40 }))] },
 } satisfies Record<string, Move>;
 
+const M = { ...BASE, ...RUGBY };
+
 export type MoveId = keyof typeof M;
 export const MOVES: Record<MoveId, Move> = M;
 
@@ -401,30 +855,39 @@ export function moveFor(name: string, muscle = ""): MoveId {
   return BY_MUSCLE[muscle.toLowerCase().trim()] ?? "squat";
 }
 
+// Membre éloigné absent d'une pose : il suit le membre proche de cette même pose.
+const NEARK: Record<string, keyof Pose> = { el2: "el", wr2: "wr", kn2: "kn", an2: "an" };
 function lerpPose(a: Limbs, b: Limbs, k: number): Limbs {
   const out = {} as Record<string, P>;
-  for (const key of Object.keys(a) as (keyof Limbs)[]) {
-    const pa = a[key] as P | undefined;
-    const pb = (b[key] as P | undefined) ?? pa;
+  const get = (x: Limbs, key: string) => ((x as Record<string, P | undefined>)[key] ?? (NEARK[key] ? (x as Record<string, P>)[NEARK[key]] : undefined));
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const pa = get(a, key), pb = get(b, key);
     if (pa && pb) out[key] = mixP(pa, pb, k);
+    else if (pa || pb) out[key] = (pa ?? pb) as P;
   }
-  for (const key of Object.keys(b) as (keyof Limbs)[]) if (!out[key]) out[key] = b[key] as P;
   return out as unknown as Limbs;
 }
 
 /** Pose à l'instant t : aller-retour pour 2 poses, enchaînement pour 3 ou plus. k = avancée de l'effort (0 à 1). */
-function poseAt(m: Move, t: number): { p: Limbs; k: number } {
+function poseAt(m: Move, t: number): { p: Limbs; k: number; o: Limbs[]; u: number } {
   const u = ((t / m.period) % 1 + 1) % 1;
-  const n = m.keys.length;
-  if (n === 2) {
+  if (m.frame) {
+    const f = m.frame(u, t);
+    return { p: f.p, k: f.k ?? 1, o: f.o ?? [], u };
+  }
+  const keys = m.keys ?? [];
+  const n = keys.length;
+  const others = (i: number, j: number, k: number) => (m.others ?? []).map((x) => (x.keys ? lerpPose(x.keys[i % x.keys.length], x.keys[j % x.keys.length], k) : keys[0]));
+  if (n === 2 && !m.flow) {
     const k = m.hold ? 0.5 - 0.5 * Math.cos(u * Math.PI * 2) : cycle(u);
-    return { p: lerpPose(m.keys[0], m.keys[1], k), k: m.hold ? 1 : k };
+    return { p: lerpPose(keys[0], keys[1], k), k: m.hold ? 1 : k, o: others(0, 1, k), u };
   }
   const f = u * n;
   const i = Math.floor(f);
   const local = f - i;
-  const k = local < 0.7 ? ease(local / 0.7) : 1;
-  return { p: lerpPose(m.keys[i], m.keys[(i + 1) % n], k), k: (i + k) / n };
+  const k = m.flow ? local * local * (3 - 2 * local) : local < 0.7 ? ease(local / 0.7) : 1;
+  return { p: lerpPose(keys[i], keys[(i + 1) % n], k), k: m.flow ? 1 : (i + k) / n, o: others(i, i + 1, k), u };
 }
 
 /* ---------- Dessin (toile 96 × 96 : les poses, pensées sur 48, sont doublées) ---------- */
@@ -462,10 +925,17 @@ type V = [number, number];
 const S = (p: P): V => [p[0] * K, p[1] * K];
 const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k];
 const along = (a: V, b: V, t: number): V => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+// Joueur tourné vers la gauche (FLIP = -1) : les normales s'inversent avec lui.
+let FLIP = 1;
+const KITS = {
+  me: { shirt: SHIRT, shirtD: SHIRT_D, short: C.short, shortD: C.shortD },
+  opp: { shirt: C.shirt, shirtD: C.shirtD, short: hex("#2a2f55"), shortD: hex("#1d2142") },
+};
+let KIT = KITS.me;
 function nrm(a: V, b: V): V {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   const l = Math.hypot(dx, dy) || 1;
-  return [-dy / l, dx / l];
+  return [(-dy / l) * FLIP, (dx / l) * FLIP];
 }
 
 /* ---------- Muscles ---------- */
@@ -488,6 +958,7 @@ const ZONES: Record<string, Zone[]> = {
   ischios: [{ seg: "thigh", a0: 0.18, a1: 0.88, side: 1, off: 0.4, rr: 0.6 }],
   adducteurs: [{ seg: "thigh", a0: 0.12, a1: 0.62, side: 0, off: 0, rr: 0.55 }],
   mollets: [{ seg: "shin", a0: 0.1, a1: 0.55, side: 1, off: 0.35, rr: 0.65 }],
+  tibias: [{ seg: "shin", a0: 0.1, a1: 0.7, side: -1, off: 0.4, rr: 0.55 }],
 };
 const ALIAS: Record<string, string[]> = {
   "corps entier": ["quadriceps", "fessiers", "dos", "épaules"],
@@ -543,7 +1014,7 @@ const fig = (p: Limbs, far: boolean): Fig => ({
 });
 
 function drawLeg(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
-  const o: V = far ? [-2, 0] : [0, 0];
+  const o: V = far ? [-2 * FLIP, 0] : [0, 0];
   const hip = add(f.hip, o), kn = add(f.kn, o), an = add(f.an, o);
   const skin = far ? C.skinD : C.skin;
   pc.capsule(hip[0], hip[1], kn[0], kn[1], 4, skin);
@@ -555,7 +1026,7 @@ function drawLeg(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
   paint(pc, lit, "shin", kn, an, 3.2, far, k);
   // short
   const sh2 = along(hip, kn, 0.55);
-  pc.capsule(hip[0], hip[1], sh2[0], sh2[1], 4.7, far ? C.shortD : C.short);
+  pc.capsule(hip[0], hip[1], sh2[0], sh2[1], 4.7, far ? KIT.shortD : KIT.short);
   paint(pc, lit, "thigh", hip, kn, 4.2, far, k);
   // chaussure, orientée vers l'avant du tibia
   const fwd: V = [-nb[0], -nb[1]];
@@ -566,7 +1037,7 @@ function drawLeg(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
 }
 
 function drawArm(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
-  const o: V = far ? [-2, 0] : [0, 0];
+  const o: V = far ? [-2 * FLIP, 0] : [0, 0];
   const sh = add(f.sh, o), el = add(f.el, o), wr = add(f.wr, o);
   const skin = far ? C.skinD : C.skin;
   pc.capsule(sh[0], sh[1], el[0], el[1], 3, skin);
@@ -574,7 +1045,7 @@ function drawArm(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
   paint(pc, lit, "fore", el, wr, 2.6, far, k);
   paint(pc, lit, "upper", sh, el, 3.1, far, k);
   const sl = along(sh, el, 0.38);
-  pc.capsule(sh[0], sh[1], sl[0], sl[1], 3.7, far ? SHIRT_D : SHIRT);
+  pc.capsule(sh[0], sh[1], sl[0], sl[1], 3.7, far ? KIT.shirtD : KIT.shirt);
   if (lit.has("upper") && lit.get("upper")!.some((x) => x.z === ZONES.épaules[0])) paint(pc, new Map([["upper", lit.get("upper")!.filter((x) => x.z === ZONES.épaules[0])]]) as Lit, "upper", sh, el, 3.6, far, k);
   pc.disc(wr[0], wr[1], 2.6, far ? SKIN_S : C.skin);
 }
@@ -582,18 +1053,18 @@ function drawArm(pc: PixelCanvas, f: Fig, far: boolean, lit: Lit, k: number) {
 function drawBody(pc: PixelCanvas, f: Fig, lit: Lit, k: number) {
   const { hip, sh, head } = f;
   const n = nrm(hip, sh);
-  pc.capsule(hip[0], hip[1], sh[0], sh[1], 5.6, SHIRT);
+  pc.capsule(hip[0], hip[1], sh[0], sh[1], 5.6, KIT.shirt);
   // ombre du dos
   const b0 = add(along(hip, sh, 0.2), n, -3.4), b1 = add(along(hip, sh, 0.95), n, -3.4);
-  pc.capsule(b0[0], b0[1], b1[0], b1[1], 1.6, SHIRT_D);
+  pc.capsule(b0[0], b0[1], b1[0], b1[1], 1.6, KIT.shirtD);
   const w = along(hip, sh, 0.2);
-  pc.capsule(hip[0], hip[1], w[0], w[1], 6, C.short);
-  pc.capsule(add(w, n, -5.4)[0], add(w, n, -5.4)[1], add(w, n, 5.4)[0], add(w, n, 5.4)[1], 0.6, C.shortD);
+  pc.capsule(hip[0], hip[1], w[0], w[1], 6, KIT.short);
+  pc.capsule(add(w, n, -5.4)[0], add(w, n, -5.4)[1], add(w, n, 5.4)[0], add(w, n, 5.4)[1], 0.6, KIT.shortD);
   paint(pc, lit, "torso", hip, sh, 5.6, false, k);
   // cou et tête
   pc.capsule(sh[0], sh[1], head[0], head[1], 2.3, C.skin);
   const u: V = (() => { const l = Math.hypot(head[0] - sh[0], head[1] - sh[1]) || 1; return [(head[0] - sh[0]) / l, (head[1] - sh[1]) / l]; })();
-  const fr: V = [-u[1], u[0]]; // avant du visage
+  const fr: V = [-u[1] * FLIP, u[0] * FLIP]; // avant du visage
   pc.disc(head[0], head[1], 6.4, C.hair);
   const face = add(add(head, fr, 1.6), u, -0.8);
   pc.disc(face[0], face[1], 5.2, C.skin);
@@ -659,6 +1130,13 @@ function scene(h: Half, s: Scene | undefined) {
       h.rect(17, 44, 14, 2, C.benchD); shadowAt(h, 24, 8); break;
     case "mat":
       h.rect(2, 45, 44, 1, PAD); shadowAt(h, 22, 16); break;
+    case "wallR":
+      h.rect(43, 0, 3, 46, C.benchD); h.rect(43, 0, 0.5, 46, C.bench); shadowAt(h, 22, 10); break;
+    case "benchR":
+      h.rect(31, 33, 14, 3, C.bench); h.rect(32, 36, 2, 9, C.benchD); h.rect(42, 36, 2, 9, C.benchD); shadowAt(h, 26, 12); break;
+    case "grass":
+      for (let x = 1; x < 48; x += 5) h.rect(x, 45, 1, 0.5, C.dash);
+      break;
     default:
       shadowAt(h, 24, 8);
   }
@@ -718,27 +1196,63 @@ function cable(h: Half, m: Move, p: Limbs) {
   h.line(ax, ay, p.wr[0], p.wr[1], CABLE);
 }
 
+const mirrorP = (p: P): P => [48 - p[0], p[1]];
+function mirror(p: Limbs): Limbs {
+  const out = {} as Record<string, P>;
+  for (const [k, v] of Object.entries(p)) if (v) out[k] = mirrorP(v as P);
+  return out as unknown as Limbs;
+}
+
+/** Un joueur complet : jambe et bras éloignés, buste, jambe et bras proches. */
+function drawFigure(pc: PixelCanvas, p: Limbs, lit: Lit, effort: number, opt: { flip?: boolean; kit?: Kit; lying?: boolean; noNearArm?: boolean }) {
+  FLIP = opt.flip ? -1 : 1;
+  KIT = KITS[opt.kit ?? "me"];
+  const q2 = opt.flip ? mirror(p) : p;
+  const near = fig(q2, false), far = fig(q2, true);
+  if (!opt.lying || p.kn2) drawLeg(pc, far, true, lit, effort);
+  drawArm(pc, far, true, lit, effort);
+  drawBody(pc, near, lit, effort);
+  drawLeg(pc, near, false, lit, effort);
+  if (!opt.noNearArm) drawArm(pc, near, false, lit, effort);
+  FLIP = 1;
+  KIT = KITS.me;
+}
+
 /** Dessine l'exercice à l'instant t (secondes), muscles qui travaillent en rouge. */
 export function drawMove(pc: PixelCanvas, id: MoveId, t: number, work?: Work) {
   const m = MOVES[id] ?? MOVES.squat;
-  const { p, k } = poseAt(m, t);
+  const { p, k, o, u } = poseAt(m, t);
   const lit = litFrom(work);
+  const none: Lit = new Map();
   const effort = 0.55 + 0.45 * k; // le rouge s'avive pendant l'effort
   const h = new Half(pc);
+  const ctx: Ctx = { t, u, p, o };
   pc.clear(0);
   scene(h, m.scene);
+  m.fxBack?.(h, ctx);
   cable(h, m, p);
-  const near = fig(p, false), far = fig(p, true);
-  const lying = m.scene === "bench" || m.scene === "lowbench" || m.scene === "incline" || m.scene === "legpress";
-  if (!lying || p.kn2) drawLeg(pc, far, true, lit, effort);
-  drawArm(pc, far, true, lit, effort);
-  if (m.gear === "bar" && m.behind) steelPlate(h, p.wr, m.size ?? 4);
-  drawBody(pc, near, lit, effort);
-  drawLeg(pc, near, false, lit, effort);
+  const others = m.others ?? [];
+  others.forEach((x, i) => { if (!x.front && o[i]) drawFigure(pc, o[i], none, 1, x); });
+  const lying = m.lying || m.scene === "bench" || m.scene === "lowbench" || m.scene === "incline" || m.scene === "legpress";
+  if (m.gear === "bar" && m.behind) {
+    // barre sur le dos : entre le bras éloigné et le buste
+    FLIP = 1; KIT = KITS.me;
+    const near = fig(p, false), far = fig(p, true);
+    if (!lying || p.kn2) drawLeg(pc, far, true, lit, effort);
+    drawArm(pc, far, true, lit, effort);
+    steelPlate(h, p.wr, m.size ?? 4);
+    drawBody(pc, near, lit, effort);
+    drawLeg(pc, near, false, lit, effort);
+    drawArm(pc, near, false, lit, effort);
+  } else {
+    drawFigure(pc, p, lit, effort, { lying });
+  }
   if (m.scene === "legpress") h.capsule(p.an[0] - 2, p.an[1] + 4, p.an[0] + 3, p.an[1] - 5, 1, C.bench);
   if (m.scene === "rower" || m.scene === "bike") h.rect(p.hip[0] - 2, p.hip[1] + 1.5, 6, 1, C.bench);
-  drawArm(pc, near, false, lit, effort);
+  others.forEach((x, i) => { if (x.front && o[i]) drawFigure(pc, o[i], none, 1, x); });
+  if (m.armOver) { FLIP = 1; KIT = KITS.me; drawArm(pc, fig(p, false), false, lit, effort); }
   if (!(m.gear === "bar" && m.behind)) gear(h, m, p, t);
+  m.fx?.(h, ctx);
   outline(pc);
   pc.rect(0, 92, 96, 2, C.floor);
 }
@@ -746,5 +1260,8 @@ export function drawMove(pc: PixelCanvas, id: MoveId, t: number, work?: Work) {
 /** Instant « parlant » pour l'image fixe (animations réduites) : milieu du mouvement. */
 export function stillOf(id: MoveId) {
   const m = MOVES[id] ?? MOVES.squat;
-  return m.keys.length === 2 ? m.period * 0.43 : m.period * (1 - 0.15 / m.keys.length);
+  if (m.still != null) return m.period * m.still;
+  const n = m.keys?.length ?? 0;
+  if (m.frame || !n) return m.period * 0.5;
+  return n === 2 ? m.period * 0.43 : m.period * (1 - 0.15 / n);
 }

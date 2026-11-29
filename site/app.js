@@ -278,6 +278,16 @@
       if (f.level) level.value = f.level;
       target.value = f.target || ""; weeks.value = f.weeks; days.value = f.days;
     }
+    else {
+      // Pas de plan suivi : on part du questionnaire d'accueil, sinon de vos sorties récentes (pas de 10 km en 52 min tout fait)
+      const acc = TS && ((TS.get("carnet-fonte-v1") || {}).settings || {}).accueil;
+      const runs = ((TS && TS.get("tempo-course-v1")) || {}).sessions || [];
+      const since = dKey(addDays(new Date(), -28)), perWeek = runs.filter((r) => r.date >= since).length / 4;
+      const lv = acc && acc.run ? { 1: "rep", 2: "deb", 3: "int" }[acc.level] : perWeek >= 3.5 ? "conf" : perWeek >= 2 ? "int" : perWeek >= 1 ? "deb" : "rep";
+      level.value = lv || "deb";
+      goal.value = lv === "int" || lv === "conf" ? "10" : "5";
+      days.value = acc && acc.per ? Math.max(3, Math.min(6, acc.per)) : lv === "rep" || lv === "deb" ? 3 : 4;
+    }
     raceIn.value = fp0 && fp0.raceDate ? fp0.raceDate : defaultRace(Math.round(num(weeks)) || 10);
     raceIn.min = dKey(addDays(new Date(), 1));
 
@@ -339,27 +349,27 @@
         const longMin = Math.round((longKm * P.ef) / 60);
 
         const S = []; // [jour, type, texte, km]
-        if (isRace) S.push(["Mardi", "ef", "30 min EF + 4 × 1 min allure course", kmOf(34)]);
-        else if (isRec) S.push(["Mardi", "ef", "40 min EF + 6 lignes droites", kmOf(42)]);
+        if (isRace) S.push(["Mardi", "ef", "30 min de footing facile + 4 × 1 min à l'allure de course", kmOf(34)]);
+        else if (isRec) S.push(["Mardi", "ef", "40 min de footing facile + 6 accélérations", kmOf(42)]);
         else if (isTrail) S.push(["Mardi", "cotes", `${Math.min(12, 5 + w)} × 1 min en côte à effort soutenu, retour en trottinant + 10 min de renforcement (fentes, mollets)`]);
         else if (w <= baseEnd) S.push(["Mardi", "frac", `${8 + w} × 30 s vite / 30 s lent à ${fp(P.vma)}`]);
         else if (isTaper) S.push(["Mardi", "vma", `${Math.max(3, 6 - 2 * (w - build - 1))} × 1000 m à ${fp(P.vma)}, récup 2 min`]);
         else S.push(["Mardi", "vma", `${Math.min(8, 4 + Math.floor((w - baseEnd) / 2))} × 1000 m à ${fp(P.vma)}, récup 2 min`]);
         const efMin = Math.round(35 * LV[L] + (isRec ? 0 : 5));
-        S.push(isRace ? ["Jeudi", "ef", "25 min EF très facile", kmOf(25)] : ["Jeudi", "ef", `${efMin} min en endurance fondamentale (${fp(P.ef)})`, kmOf(efMin)]);
+        S.push(isRace ? ["Jeudi", "ef", "25 min de footing très facile", kmOf(25)] : ["Jeudi", "ef", `${efMin} min de footing facile (${fp(P.ef)})`, kmOf(efMin)]);
         if (D >= 4) {
-          if (isRace || isRec) S.push(["Vendredi", "ef", "30 min EF", kmOf(30)]);
-          else if (isTaper) S.push(["Vendredi", "seuil", `30 min EF dont 10 min à allure objectif (${fp(race)})`]);
+          if (isRace || isRec) S.push(["Vendredi", "ef", "30 min de footing facile", kmOf(30)]);
+          else if (isTaper) S.push(["Vendredi", "seuil", `30 min de footing facile dont 10 min à l'allure de course (${fp(race)})`]);
           else if (w <= baseEnd) S.push(["Vendredi", "seuil", `2 × 10 min au seuil (${fp(P.seuil)}), récup 3 min`]);
           else S.push(["Vendredi", "seuil", `${G.d >= 21 ? 3 : 2} × ${G.d >= 21 ? 15 : 10} min à allure objectif (${fp(race)})`]);
         }
         if (D >= 5) S.push(["Lundi", "recup", "30 min récupération très lente (optionnel : vélo)", kmOf(30) - 0.5]);
-        if (D >= 6) S.push(["Mercredi", "ef", "30 min EF + gainage 15 min", kmOf(30)]);
+        if (D >= 6) S.push(["Mercredi", "ef", "30 min de footing facile + 15 min de gainage", kmOf(30)]);
         if (!isRace) {
           const extra = !isRec && !isTaper && w > baseEnd && G.d >= 21 ? `, dont les ${Math.round(longKm / 4)} derniers km à allure objectif` : "";
           S.push(isTrail
             ? ["Dimanche", "trail", `Sortie longue ${longKm} km (≈ ${human(longMin * 60)}) sur sentier avec dénivelé, à l'effort (marchez dans les montées raides)`, longKm]
-            : ["Dimanche", "long", `Sortie longue ${longKm} km (≈ ${human(longMin * 60)}) en EF${extra}`, longKm]);
+            : ["Dimanche", "long", `Sortie longue ${longKm} km (≈ ${human(longMin * 60)}) en footing facile${extra}`, longKm]);
         }
         const mon = addDays(firstMon, (w - 1) * 7);
         let sessions = S.map(([day, type, text, km]) => ({ date: dKey(addDays(mon, DOFF[day])), type, text, km: km || null }));

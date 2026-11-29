@@ -156,12 +156,12 @@
       ],
     },
     {
-      id: "ppl", name: "Push / Pull / Legs", level: "conf", per: 3, rest: 120,
+      id: "ppl", name: "Poussée / Tirage / Jambes", level: "conf", per: 3, rest: 120,
       desc: "Le split classique : pousser, tirer, jambes. Trois séances (une fois par semaine) ou six (deux fois). Les grands mouvements à la barre en premier.",
       days: () => [
-        day("push", "Push", "red", "conf", ["Développé couché", "Développé militaire", "Développé incliné haltères", "Élévations latérales poulie", "Dips", "Extension nuque poulie"]),
-        day("pull", "Pull", "blue", "conf", ["Tractions", "Rowing barre", "Rowing haltère un bras", "Face pull", "Curl incliné", "Curl marteau"]),
-        day("legs", "Legs", "yellow", "conf", ["Squat", "Soulevé de terre roumain", "Presse à cuisses", "Fentes bulgares", "Leg curl assis", "Mollets debout"]),
+        day("push", "Poussée", "red", "conf", ["Développé couché", "Développé militaire", "Développé incliné haltères", "Élévations latérales poulie", "Dips", "Extension nuque poulie"]),
+        day("pull", "Tirage", "blue", "conf", ["Tractions", "Rowing barre", "Rowing haltère un bras", "Face pull", "Curl incliné", "Curl marteau"]),
+        day("legs", "Jambes", "yellow", "conf", ["Squat", "Soulevé de terre roumain", "Presse à cuisses", "Fentes bulgares", "Leg curl assis", "Mollets debout"]),
       ],
     },
     {

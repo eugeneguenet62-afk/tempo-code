@@ -16,17 +16,17 @@
 
   // Programme : exercices de la bibliothèque, avec la charge de départ et la charge visée en 12 semaines
   const DAYS = [
-    { id: "push", name: "Push", color: "red", wd: 1, ex: [
+    { id: "push", name: "Poussée", color: "red", wd: 1, ex: [
       ["developpe-couche", "Développé couché", "Pecs", 4, "6-8", 70, 82.5, 2.5],
       ["developpe-militaire", "Développé militaire", "Épaules", 3, "8-10", 40, 47.5, 2.5],
       ["dips", "Dips", "Triceps", 3, "8-12", 0, 10, 2.5],
       ["elevations-laterales", "Élévations latérales", "Épaules", 3, "12-15", 10, 12, 2]] },
-    { id: "pull", name: "Pull", color: "blue", wd: 3, ex: [
+    { id: "pull", name: "Tirage", color: "blue", wd: 3, ex: [
       ["tractions", "Tractions", "Dos", 4, "6-8", 0, 10, 2.5],
       ["rowing-barre", "Rowing barre", "Dos", 4, "8-10", 60, 72.5, 2.5],
       ["tirage-vertical", "Tirage vertical", "Dos", 3, "10-12", 55, 65, 2.5],
       ["curl-barre", "Curl barre", "Biceps", 3, "10-12", 30, 30, 2.5]] },   // stagne : déclenche le conseil
-    { id: "legs", name: "Legs", color: "yellow", wd: 5, ex: [
+    { id: "legs", name: "Jambes", color: "yellow", wd: 5, ex: [
       ["squat", "Squat", "Quadriceps", 4, "5-6", 100, 120, 5],
       ["souleve-de-terre-roumain", "Soulevé de terre roumain", "Ischios", 3, "8-10", 80, 95, 5],
       ["presse-a-cuisses", "Presse à cuisses", "Quadriceps", 3, "10-12", 160, 200, 10],

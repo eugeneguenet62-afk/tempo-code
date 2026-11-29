@@ -439,6 +439,36 @@
   #carnet .h2 { font-size: 18px; }
   #carnet .btn.big { min-height: 46px; font-size: 15px; }
 }
+
+/* Programme sur mesure (coach.js) */
+#carnet .rg-px{display:none}
+#carnet .cp-head,#carnet .cp-cardh{display:flex;gap:14px;align-items:center}
+#carnet .cp-ex{display:flex;flex-wrap:wrap;gap:6px}
+#carnet .cp-chip{border:1px solid var(--line);background:var(--surface-2);color:inherit;font:inherit;font-size:13px;padding:7px 11px;border-radius:999px;cursor:pointer}
+#carnet .cp-chip:active{transform:scale(.95)}
+#carnet .cp-f{display:grid;gap:6px}
+#carnet .cp-f>span{font-size:13.5px;font-weight:600}
+#carnet .cp-f .seg3{flex-wrap:wrap}
+#carnet .cp-reply{display:grid;gap:6px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border-left:3px solid var(--accent)}
+#carnet .cp-reply p{margin:0;line-height:1.5}
+#carnet .cp-src{font-size:12px;color:var(--muted);font-weight:600}
+#carnet .cp-sec{display:grid;gap:8px}
+#carnet .cp-t{font-weight:600}
+#carnet .cp-phases{margin:0;padding-left:20px;display:grid;gap:10px}
+#carnet .cp-phases li{display:grid;gap:2px}
+#carnet .cp-phases li.cur b{color:var(--accent)}
+#carnet .cp-w{font-size:12px;color:var(--accent);font-weight:600}
+#carnet .cp-day{display:grid;gap:6px;border-left:3px solid var(--day);padding:10px 12px;background:var(--surface-2);border-radius:10px}
+#carnet .cp-day ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#carnet .cp-day li{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+#carnet .cp-day li span{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#carnet .cp-tips{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+#carnet .cp-load{display:grid;justify-items:center;gap:10px;padding:24px 0;text-align:center}
+#carnet .cp-now{display:grid;gap:3px;padding:10px 12px;border-radius:10px;background:var(--surface-2)}
+#carnet .cp-bar{height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+#carnet .cp-bar i{display:block;height:100%;background:var(--accent)}
+/* Fenêtre ouverte : le message passe en haut pour ne pas cacher ses boutons */
+#carnet .sheet:not([hidden]) ~ .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top,0px))}
 </style>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*.html"},{"not":{"href_matches":"/compte.html*"}}]},"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="labo.css">
@@ -450,35 +480,32 @@
     <button type="button" class="menu-btn" id="menu-btn" aria-label="Outils" aria-expanded="false" aria-controls="menu-panel"><svg class="mb-grid" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Outils</span><svg class="mb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="menu-panel" id="menu-panel">
       <div class="mp-cols">
-        <div class="mp-col" style="--c:var(--c-course)"><span class="mp-head">Course à pied</span>
-          <a href="allure.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M18 6l1.5-1.5"/></svg></span><span><b>Calculateur d'allure</b><small>Temps, allure et vitesse</small></span></a>
-          <a href="plan-entrainement.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Plan d'entraînement</b><small>Du 5 km au marathon</small></span></a>
-          <a href="carnet-course.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4"/></svg></span><span><b>Carnet de course</b><small>Vos sorties et vos kilomètres</small></span></a>
+        <div class="mp-col" style="--c:var(--c-muscu)"><span class="mp-head">Mes carnets</span>
+          <a href="carnet.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4"/></svg></span><span><b>Musculation</b><small>Séances, exercices illustrés</small></span></a>
+          <a href="carnet-course.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4"/></svg></span><span><b>Course à pied</b><small>Vos sorties et vos kilomètres</small></span></a>
+          <a href="plan-entrainement.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Plan de course</b><small>Du 5 km au marathon</small></span></a>
+          <a href="multisport.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M5 8.5c3 1.5 4.5 4 4.5 7.5M19 15.5c-3-1.5-4.5-4-4.5-7.5M8.5 4.5c1.5 3 4 4.5 7.5 4.5"/></svg></span><span><b>Autres sports</b><small>Vélo, natation, foot…</small></span></a>
+          <a href="rugby.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="M9.5 14.5l5-5M10 11l3 3"/></svg></span><span><b>Rugby</b><small>Semaine du match, technique</small></span></a>
+          <a href="tests.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 20v-6M12 20V8M17 20v-9"/><path d="M5 9l5-4 4 3 5-4"/></svg></span><span><b>Tests physiques</b><small>Sprint, saut, endurance</small></span></a>
         </div>
-        <div class="mp-col" style="--c:var(--c-muscu)"><span class="mp-head">Musculation</span>
-          <a href="carnet.html" aria-current="page"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4"/></svg></span><span><b>Carnet de séances</b><small>172 exercices illustrés</small></span></a>
-          <a href="musculation.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/></svg></span><span><b>Charges muscu</b><small>1RM et disques sur la barre</small></span></a>
-        </div>
-        <div class="mp-col" style="--c:var(--c-cardio)"><span class="mp-head">Autres sports et santé</span>
-          <a href="multisport.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M5 8.5c3 1.5 4.5 4 4.5 7.5M19 15.5c-3-1.5-4.5-4-4.5-7.5M8.5 4.5c1.5 3 4 4.5 7.5 4.5"/></svg></span><span><b>Carnet multisport</b><small>Rugby, natation, vélo… et charge</small></span></a>
-          <a href="tests.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3M10 2.5h4M12 2.5v3"/></svg></span><span><b>Tests physiques</b><small>Sprint, Bronco, saut : vos progrès</small></span></a>
-          <a href="nutrition.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2.2 1.4-3.5 4-3.5 7.5 0 1.7.9 2.5 2 2.5h1.5"/></svg></span><span><b>Nutrition</b><small>Repas, photo et code-barres</small></span></a>
+        <div class="mp-col" style="--c:var(--c-course)"><span class="mp-head">Calculateurs</span>
+          <a href="allure.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M18 6l1.5-1.5"/></svg></span><span><b>Allure de course</b><small>Temps, allure et vitesse</small></span></a>
+          <a href="musculation.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/></svg></span><span><b>Charges muscu</b><small>Charge max et disques sur la barre</small></span></a>
+          <a href="zones-cardiaques.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></svg></span><span><b>Zones cardiaques</b><small>Vos 5 zones de battements</small></span></a>
           <a href="calories.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.8 2.5-5 .3 1.6 1 2.6 2 3 0-3 .2-5.5.5-8z"/></svg></span><span><b>Calories</b><small>Dépense du jour et besoins</small></span></a>
-          <a href="zones-cardiaques.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5-6 4 12 2.5-6H22"/></svg></span><span><b>Zones cardiaques</b><small>Vos 5 zones en bpm</small></span></a>
-          <a href="compte.html#profil"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>Mon profil</b><small>Âge, poids, taille</small></span></a>
         </div>
       </div>
-      <div class="mp-foot"><a href="index.html">Accueil</a><a href="compte.html">Compte et synchronisation</a><a href="confidentialite.html">Confidentialité</a><a href="mentions-legales.html">Mentions légales</a><a href="apropos.html">À propos</a></div>
+      <div class="mp-foot"><a href="compte.html#profil">Mon profil</a><a href="compte.html">Compte et synchronisation</a><a href="bienvenue.html">Refaire le questionnaire</a><a href="confidentialite.html">Confidentialité</a><a href="mentions-legales.html">Mentions légales</a><a href="apropos.html">À propos</a></div>
     </div>
   </nav>
 </div></header>
-<nav class="gnav" aria-label="Navigation principale"><a href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a><a href="carnet.html" aria-current="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h19"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/><path d="M3 9.5v5M21 9.5v5"/></svg><span>Muscu</span></a><a href="carnet-course.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2"/><path d="m8 21 2.6-5.4 2.9 2.4V22M6.5 11.5l2.6-3.2 3.4.6 2.4 3.3 3 .8M10.6 15.6l1.4-5.4"/></svg><span>Course</span></a><a href="multisport.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M5 8.5c3 1.5 4.5 4 4.5 7.5M19 15.5c-3-1.5-4.5-4-4.5-7.5M8.5 4.5c1.5 3 4 4.5 7.5 4.5"/></svg><span>Sports</span></a><a href="nutrition.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2.2 1.4-3.5 4-3.5 7.5 0 1.7.9 2.5 2 2.5h1.5"/></svg><span>Nutrition</span></a></nav>
-<aside class="guest-bar" aria-label="Mode essai"><div class="wrap"><p><b>Mode essai</b> : rien n'est gardé quand vous fermez le site.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
+<nav class="gnav" aria-label="Navigation principale"><a href="index.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Aujourd'hui</span></a><a href="programme.html" data-sec><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span>Programme</span></a><a href="nutrition.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5a2 2 0 0 0 2 2M9 3v5a2 2 0 0 1-2 2M17 21V3c-2.2 1.4-3.5 4-3.5 7.5 0 1.7.9 2.5 2 2.5h1.5"/></svg><span>Repas</span></a><a href="progres.html"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V8M16 20v-5M21 20H3"/><path d="M4 9l6-5 6 5 5-4"/></svg><span>Progrès</span></a></nav>
+<aside class="guest-bar" aria-label="Mode essai"><div class="wrap"><p><b>Sans compte</b> : vos séances restent le temps de la visite. Un compte gratuit les garde.</p><div class="gb-act"><button type="button" class="btn ghost" data-g="demo">Voir un exemple</button><a class="btn" href="compte.html">Créer un compte</a></div></div></aside>
 <div id="carnet">
   <div class="cf-intro">
     <span class="eyebrow">Musculation · suivi</span>
     <h1>Carnet de séances</h1>
-    <div class="links"><span class="sync" id="sync" data-s="local">Mode essai</span><a href="musculation.html">Calculer mes charges (1RM) →</a></div>
+    <div class="links"><span class="sync" id="sync" data-s="local">Mode essai</span><a href="musculation.html">Calculer mes charges →</a></div>
   </div>
   <nav class="tabs" aria-label="Sections du carnet"><div class="in" id="tabs"></div></nav>
   <main id="view" aria-live="polite"></main>
@@ -490,18 +517,20 @@
 <footer class="foot">
   <div class="wrap foot-grid">
     <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans compte : rien n'est gardé après la visite. Avec un compte gratuit, vos carnets sont enregistrés et vous les retrouvez sur tous vos appareils.</p></div>
-    <nav aria-label="Course à pied"><b>Course à pied</b><a href="allure.html">Calculateur d'allure</a><a href="plan-entrainement.html">Plan d'entraînement</a><a href="carnet-course.html">Carnet de course</a></nav>
-    <nav aria-label="Musculation"><b>Musculation</b><a href="musculation.html">Charges muscu</a><a href="carnet.html">Carnet de séances</a></nav>
-    <nav aria-label="Autres sports et santé"><b>Autres sports et santé</b><a href="multisport.html">Carnet multisport</a><a href="tests.html">Tests physiques</a><a href="nutrition.html">Nutrition</a><a href="zones-cardiaques.html">Zones cardiaques</a><a href="calories.html">Calories</a></nav>
+    <nav aria-label="Tempo"><b>Tempo</b><a href="index.html">Aujourd'hui</a><a href="programme.html">Programme</a><a href="nutrition.html">Repas</a><a href="progres.html">Progrès</a><a href="bienvenue.html">Première séance guidée</a></nav>
+    <nav aria-label="Mes carnets"><b>Mes carnets</b><a href="carnet.html">Musculation</a><a href="carnet-course.html">Course à pied</a><a href="plan-entrainement.html">Plan de course</a><a href="multisport.html">Autres sports</a><a href="rugby.html">Rugby</a><a href="tests.html">Tests physiques</a></nav>
+    <nav aria-label="Calculateurs"><b>Calculateurs</b><a href="allure.html">Allure de course</a><a href="musculation.html">Charges muscu</a><a href="zones-cardiaques.html">Zones cardiaques</a><a href="calories.html">Calories</a></nav>
   </div>
   <div class="wrap foot-legal"><span>© 2026 Tempo</span><span>Résultats indicatifs, sans valeur médicale.</span><span><a href="compte.html">Compte</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="apropos.html">À propos</a></span><span>Illustrations : <a href="https://repdb.co" target="_blank" rel="noopener">Exercise data by RepDB (repdb.co)</a></span></div>
 </footer>
 <script src="firebase-config.js"></script>
 <script src="store.js"></script>
+<script src="semaine.js"></script>
 <script src="exercices.js"></script>
 <script src="illustrations.js"></script>
 <script src="guides.js"></script>
 <script src="muscu-guide.js"></script>
+<script src="coach.js"></script>
 <script src="share.js"></script>
 <script src="charge.js"></script>
 <script src="kcal.js"></script>
@@ -550,9 +579,9 @@ const I={
 const ex=(name,muscle,sets,reps)=>({id:slug(name),name,muscle,sets,reps});
 /* Séances par défaut : vides, chacun construit sa séance en choisissant ses exercices */
 const DEFAULT_PROGRAM=()=>({days:[
- {id:"push",name:"Push",color:"red",exercises:[]},
- {id:"pull",name:"Pull",color:"blue",exercises:[]},
- {id:"legs",name:"Legs",color:"yellow",exercises:[]},
+ {id:"push",name:"Poussée",color:"red",exercises:[]},
+ {id:"pull",name:"Tirage",color:"blue",exercises:[]},
+ {id:"legs",name:"Jambes",color:"yellow",exercises:[]},
  {id:"pecs-dos",name:"Pecs / Dos",color:"green",exercises:[]},
  {id:"epaules-bras",name:"Épaules / Bras",color:"steel",exercises:[]}
 ]});
@@ -565,10 +594,14 @@ const lsGet=k=>TempoStore.get(k);
 const lsSet=(k,v)=>TempoStore.set(k,v);
 const cached=lsGet(LS)||{};
 const S={program:cached.program||DEFAULT_PROGRAM(),sessions:cached.sessions||[],body:cached.body||[],settings:Object.assign({rest:90,goal:5},cached.settings||{})};
+// Anciens noms anglais des séances par défaut → français (seulement si l'utilisateur ne les a pas renommées)
+{const FR={Push:"Poussée",Pull:"Tirage",Legs:"Jambes"};S.program.days.forEach(d=>{if(FR[d.name]&&["push","pull","legs"].includes(d.id))d.name=FR[d.name]})}
 if(!S.settings.emptyDays){S.program.days.forEach(d=>{if(OLD_DEFAULT_IDS[d.id]&&d.exercises.map(e=>e.id).join(",")===OLD_DEFAULT_IDS[d.id])d.exercises=[]});S.settings.emptyDays=1;if(cached.program)setTimeout(()=>{try{persistLocal()}catch(e){}},0)}
 let D=lsGet(LSD); // séance en cours
 const UI=Object.assign({tab:"seance",open:null,pick:null},lsGet(LSU)||{});
 if(D&&UI.tab!=="seance")UI.tab="seance";
+// Lien direct depuis l'espace rugby : carnet.html#programme ouvre l'onglet Programme
+if(!D&&location.hash==="#programme"){UI.tab="plan";history.replaceState(null,"",location.pathname+location.search)}
 const sortSess=a=>a.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:0);
 sortSess(S.sessions);
 const MG=window.TempoMuscu||null;
@@ -672,6 +705,8 @@ function viewHome(){
   return html;
 }
 
+// Exercices aux haltères (deux en main) : la charge se note par haltère
+const perDb=e=>{const x=exInfo(e);return!!x&&x.equip==="Haltères"&&!/un bras|une jambe|concentré|kickback|pull-over|gobelet|svend|farmer|une main/i.test(x.name)};
 /* Séance — en cours */
 function viewDraft(){
   const startIso=new Date(D.start).toISOString();
@@ -702,7 +737,7 @@ function viewDraft(){
     const stallHtml=st?`<div class="coach stall"><b>Ça stagne depuis 3 séances</b><span>${esc(st.msg)}</span></div>`:"";
     html+=`<article class="excard"><header>${xi0&&xi0.img&&xi0.img[0]?`<button class="exthumb" data-a="ex-info" data-ei="${ei}" aria-label="Voir comment faire ${esc(e.name)}"><img src="${esc(xi0.img[0])}" alt="" loading="lazy" width="64" height="64"></button>`:""}<div style="flex:1;min-width:0"><h3><button class="exlink" data-a="ex-info" data-ei="${ei}">${esc(e.name)} <span aria-hidden="true">ⓘ</span></button></h3><div class="meta">${esc(e.muscle)}${(()=>{const i=exInfo(e);return i?" · "+esc(i.equip):""})()}${e.target?" · "+T("fourchette","objectif")+" "+esc(e.target):""}${best.set?` · record ${esc(setStr(best.set))}`:""}</div>${(()=>{const i=exInfo(e);return i&&i.tip?`<div class="extip">${esc(i.tip)}${i.sec?` <span>Travaille aussi : ${esc(i.sec)}.</span>`:""}</div>`:""})()}</div><button class="iconbtn" data-a="rm-ex" data-ei="${ei}" aria-label="Retirer ${esc(e.name)}">${I.x}</button></header>
       <div class="last">${lp?`Dernière fois (${esc(dShort(lp.date))}) : <b class="num">${lp.sets.map(setStr).join(" · ")}</b>`:"Première fois sur cet exercice"}</div>${stallHtml}${warm}${coachHtml}${plt}
-      <div class="sets"><div class="sethead"><span>#</span><span style="text-align:center">${TM?"Lest (kg)":"kg"}</span><span style="text-align:center">${TM?"Durée (s)":"Reps"}</span><span></span></div>${rows}</div>
+      <div class="sets"><div class="sethead"><span>#</span><span style="text-align:center">${TM?"Lest (kg)":perDb(e)?"kg / haltère":"kg"}</span><span style="text-align:center">${TM?"Durée (s)":"Reps"}</span><span></span></div>${rows}</div>
       <div class="exfoot"><button class="btn sm" data-a="add-set" data-ei="${ei}">+ Série</button>${e.sets.length>1?`<button class="btn sm" data-a="del-set" data-ei="${ei}">− Série</button>`:""}<button class="btn sm ghost exmode" data-a="ex-mode" data-ei="${ei}">${TM?"Compter en répétitions":"Compter en temps"}</button></div></article>`;
   });
   if(!D.exercises.length){const sg=MG?MG.suggest(D.dayName,D.dayId,LV()):null;
@@ -768,7 +803,7 @@ function viewProg(){
     ${best&&best.y>0?`<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${TMp?"Durée":METRICS[met][0]} : meilleur</div><div class="h2 num" style="font-family:var(--f-display)">${fy(best.y)}</div><div class="muted small">${met==="vol"?"":esc(setStr(best.set))+" "}le ${esc(dShort(best.date))}</div></div>${gain!=null?`<div style="text-align:right"><div class="eyebrow">Depuis le début</div><div class="${gain>=0?"up":"down"}" style="font-weight:600;font-size:18px">${gain>=0?"+":""}${gain} %</div></div>`:""}</div>`:'<div class="muted small">Exercice au poids du corps : la courbe suit la charge ajoutée.</div>'}
     ${lineChart(pts,{color:met==="vol"&&!TMp?"var(--green)":"var(--blue)",unit:TMp?"s":"kg"})}
     <div class="tblwrap"><table class="tbl"><thead><tr><th>Date</th><th>Meilleure série</th><th style="text-align:right">${TMp?"Durée":METRICS[met][0]}</th></tr></thead><tbody>${pts.slice(-6).reverse().map(p=>`<tr><td>${esc(dShort(p.date))}</td><td class="num">${esc(setStr(p.set))}</td><td class="n">${p.y?(TMp?durS(p.y):fmt(p.y,met==="vol"?0:1)):"—"}</td></tr>`).join("")}</tbody></table></div>
-    ${TMp?"":`<div class="muted small">1RM estimé avec la formule d'Epley : charge × (1 + reps / 30).</div>`}</section>`;
+    ${TMp?"":`<div class="muted small">Charge max estimée : le poids que vous pourriez soulever une seule fois (formule d'Epley).</div>`}</section>`;
   // records
   const recs=exList.map(e=>{const b=bestPrev(e.id,e.name);return{name:e.name,b}}).filter(r=>r.b.set).sort((a,b)=>b.b.e-a.b.e);
   html+=`<section class="card"><h3 class="h3">Records personnels ${Tq("record")}</h3><div class="tblwrap"><table class="tbl"><thead><tr><th>Exercice</th><th>Série</th><th style="text-align:right">1RM est. ${Tq("1rm")}</th></tr></thead><tbody>${recs.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${esc(setStr(r.b.set))}</td><td class="n">${r.b.set.sec!=null?"—":fmt(r.b.e,1)}</td></tr>`).join("")}</tbody></table></div></section>`;
@@ -776,7 +811,7 @@ function viewProg(){
 }
 
 /* Progression d'un exercice : une valeur par séance selon l'indicateur choisi */
-const METRICS={e1rm:["1RM estimé","kg","Charge maximale théorique sur une répétition (formule d'Epley)."],top:["Charge max","kg","La charge la plus lourde soulevée dans la séance."],vol:["Volume","kg","Charge × répétitions, toutes séries additionnées : la quantité de travail."]};
+const METRICS={e1rm:["Charge max estimée","kg","Charge maximale théorique sur une répétition (formule d'Epley)."],top:["Charge max","kg","La charge la plus lourde soulevée dans la séance."],vol:["Volume","kg","Charge × répétitions, toutes séries additionnées : la quantité de travail."]};
 function exPoints(id,name,metric){const pts=[];S.sessions.slice().reverse().forEach(s=>{const e=s.exercises.find(e=>sameEx(e,id,name));if(!e||!e.sets.length)return;
   if(e.sets.some(x=>x.sec!=null)){const b=e.sets.reduce((a,x)=>setScore(x)>setScore(a)?x:a);const top=Math.max(...e.sets.map(x=>x.sec||0));pts.push({x:new Date(s.date).getTime(),y:top,set:b,date:s.date,vol:0,top,e:top,timed:1});return}
   let b=null;e.sets.forEach(x=>{if(!b||e1rm(x.kg,x.reps)>e1rm(b.kg,b.reps))b=x});
@@ -819,8 +854,20 @@ function viewBody(){
 }
 
 /* Programme */
+/* Programme sur mesure (coach.js) : carte en tête de l'onglet Programme */
+function coachCard(){
+  const C=window.TempoCoach;if(!C)return"";const P=S.settings.coachPlan;
+  if(P&&S.settings.tpl==="coach"){const w=C.weekNow(P),ph=C.phaseNow(P);
+    return`<section class="card stack cp-card"><div class="cp-cardh"><span class="rg-px m" data-move="${esc(P.px||"squat")}" aria-hidden="true"></span><div><div class="muted small">Programme sur mesure</div><h3 class="h3" style="margin:2px 0 0">${esc(P.title)}</h3><div class="muted small">Semaine ${w} sur ${P.weeks} · ${P.per} séances par semaine</div></div></div>
+      ${ph?`<div class="cp-now"><b>${esc(ph.name)}</b> <span class="muted small">${esc(ph.weeks)}</span><div class="small">${esc(ph.goal)}</div></div>`:""}
+      <div class="cp-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${P.weeks}" aria-valuenow="${w}"><i style="width:${Math.round(w/P.weeks*100)}%"></i></div>
+      <div class="row"><button class="btn sm" data-a="coach-show">Voir le plan complet</button><button class="btn sm" data-a="coach">Nouveau programme</button><button class="btn sm ghost" data-a="coach-stop">Supprimer ce programme</button></div></section>`}
+  return`<section class="card stack cp-card"><div class="cp-cardh"><span class="rg-px m" data-move="clean" aria-hidden="true"></span><div><h3 class="h3" style="margin:0">Programme sur mesure</h3><div class="muted small">Écrivez ce que vous voulez travailler (Hyrox, uniquement les jambes, prise de muscle…) : Tempo vous répond et prépare un programme à court, moyen ou long terme.</div></div></div>
+    <button class="btn primary" data-a="coach" style="align-self:flex-start">Créer mon programme</button></section>`;
+}
+function coachCtx(){return{level:S.settings.level||"int",sheet,close:closeSheet,toast,apply(p){const C=window.TempoCoach;if(S.settings.tpl!=="coach"||!S.settings.coachPrev)S.settings.coachPrev={program:JSON.parse(JSON.stringify(S.program)),goal:S.settings.goal,rest:S.settings.rest,tpl:S.settings.tpl||null};S.program={days:C.toDays(p)};S.settings.goal=p.per;S.settings.rest=p.rest;S.settings.tpl="coach";S.settings.coachPlan={title:p.title,goal:p.goal,px:p.px,reply:p.reply,weeks:p.weeks,per:p.per,rest:p.rest,phases:p.phases,days:p.days,tips:p.tips,source:p.source,start:p.start,req:p.req};saveProfile();UI.tab="plan";saveUI();render();window.scrollTo(0,0);toast("Programme « "+p.title+" » prêt : vos séances sont à jour")}}}
 function viewPlan(){
-  let html="";
+  let html=coachCard();
   if(MG){const lv=S.settings.level;
     html+=`<section class="card stack"><h3 class="h3" style="margin:0">Votre niveau</h3>
       <div class="seg3" role="group" aria-label="Niveau">${Object.entries(MG.LEVELS).map(([k,l])=>`<button data-a="set-level" data-v="${k}" aria-pressed="${lv===k}">${esc(l.short)}</button>`).join("")}</div>
@@ -851,7 +898,7 @@ function viewPlan(){
   <section class="card stack"><h3 class="h3" style="margin:0">Sauvegarde</h3>
     <div class="muted small">Sans compte (mode essai), rien n'est gardé après la visite ; avec un compte, vos séances sont enregistrées et vous les retrouvez sur tous vos appareils. Vous pouvez aussi copier une sauvegarde complète et la réimporter plus tard.</div>
     <div class="row"><button class="btn sm" data-a="export">Copier la sauvegarde</button><button class="btn sm" data-a="import-open">Importer</button></div>
-    <button class="btn sm danger" data-a="reset-prog">Vider mes séances (Push, Pull, Legs…)</button></section>`;
+    <button class="btn sm danger" data-a="reset-prog">Vider mes séances (Poussée, Tirage, Jambes…)</button></section>`;
   if(MG)html+=`<details class="card lex"><summary>Lexique de la musculation</summary><dl>${Object.values(MG.GLOSS).map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl></details>`;
   return html;
 }
@@ -889,7 +936,10 @@ function chronoTick(){if(!chrono)return;const sec=Math.floor((Date.now()-chrono.
   if(chrono.goal&&sec===chrono.goal&&!chrono.beeped){chrono.beeped=1;beep();try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}}
 function chronoStop(save){clearInterval(chronoInt);if(!chrono)return;const c=chrono;chrono=null;const e=D&&D.exercises[c.ei],s=e&&e.sets[c.si];
   if(s&&save){const sec=Math.floor((Date.now()-c.start)/1000);if(sec>0){s.sec=String(sec);saveDraft();autoDone(c.ei,c.si);return}}render()}
-function startRest(){rest={end:Date.now()+S.settings.rest*1000,total:S.settings.rest};clearInterval(restInt);restInt=setInterval(drawRest,250);drawRest()}
+function startRest(){rest={end:Date.now()+S.settings.rest*1000,total:S.settings.rest};clearInterval(restInt);restInt=setInterval(drawRest,250);drawRest();setTimeout(revealNext,80)}
+// La barre de repos ne doit pas cacher la série suivante : on la remonte juste au-dessus
+function revealNext(){const bar=$("#rest");if(!bar||bar.hidden)return;const row=[...document.querySelectorAll("#carnet .setrow")].find(r=>!r.classList.contains("done"));if(!row)return;
+  const top=bar.getBoundingClientRect().top,b=row.getBoundingClientRect().bottom;if(b>top-12)window.scrollBy({top:b-top+24,behavior:"smooth"})}
 function drawRest(){const el=$("#rest");if(!rest){el.hidden=true;clearInterval(restInt);return}
   const left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));
   if(left<=0){rest=null;el.hidden=true;clearInterval(restInt);beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}toast("Repos terminé, série suivante !");return}
@@ -974,7 +1024,7 @@ function pickExercise(title,exclude,onPick){
   draw();
 }
 
-function applyTpl(id){const t=MG.TEMPLATES.find(x=>x.id===id);if(!t)return;S.program={days:t.days()};S.settings.goal=t.per;S.settings.rest=t.rest;S.settings.tpl=t.id;saveProfile();toast("Programme « "+t.name+" » prêt")}
+function applyTpl(id){const t=MG.TEMPLATES.find(x=>x.id===id);if(!t)return;S.program={days:t.days()};S.settings.goal=t.per;S.settings.rest=t.rest;S.settings.tpl=t.id;delete S.settings.coachPlan;delete S.settings.coachPrev;saveProfile();toast("Programme « "+t.name+" » prêt")}
 /* Illustration absente ou injoignable : on retire le cadre plutôt qu'afficher une image cassée */
 document.addEventListener("error",ev=>{const im=ev.target;if(!im||im.tagName!=="IMG"||!im.closest("#carnet"))return;const ph=im.closest(".xf-photo");if(ph){ph.hidden=true;return}im.style.visibility="hidden"},true);
 /* Guide de démarrage en 3 étapes */
@@ -989,7 +1039,7 @@ function onboard(step){
   if(step===2){const L=S.settings.level||"int";const rec=MG.TEMPLATES.filter(t=>t.level===L).concat(MG.TEMPLATES.filter(t=>t.level!==L&&(L==="deb"?false:t.level==="deb"&&t.id==="maison")));
     sheet(`${dots}<div class="h2">Comment voulez-vous vous entraîner ?</div><div class="muted">Un programme prêt vous donne des séances complètes dès aujourd'hui. Vous pouvez aussi construire les vôtres.</div>
     <div class="ob-opts">${rec.map(t=>`<button class="ob-opt" data-a="ob-tpl" data-id="${t.id}"><b>${esc(t.name)} <em>${t.per} séances / semaine</em></b><span>${esc(t.desc)}</span></button>`).join("")}
-    <button class="ob-opt" data-a="ob-free"><b>Construire mes séances moi-même</b><span>Vos séances (Push, Pull, Legs…) restent vides. À chaque séance, choisissez vos exercices${L!=="conf"?" ou laissez Tempo vous en proposer":""}.</span></button></div>
+    <button class="ob-opt" data-a="ob-free"><b>Construire mes séances moi-même</b><span>Vos séances (Poussée, Tirage, Jambes…) restent vides. À chaque séance, choisissez vos exercices${L!=="conf"?" ou laissez Tempo vous en proposer":""}.</span></button></div>
     <button class="btn ghost" data-a="ob-start">Retour</button>`)}
   if(step===3)sheet(`${dots}<div class="h2">Comment ça marche</div>
     <ol class="ob-steps"><li><b>Lancez la séance du jour</b><span>L'accueil vous propose la prochaine séance de votre rotation.</span></li>
@@ -1003,10 +1053,26 @@ function showTerm(k){const g=MG&&MG.GLOSS[k];if(!g)return;let el=$("#termpop");i
   el.innerHTML=`<div class="tp-in" role="dialog" aria-modal="true" aria-labelledby="tp-t"><b id="tp-t">${esc(g[0])}</b><p>${esc(g[1])}</p><button class="btn sm" data-close-term>Compris</button></div>`;el.hidden=false;const bt=el.querySelector("[data-close-term]");bt&&bt.focus()}
 document.addEventListener("keydown",e=>{const t=$("#termpop");if(e.key==="Escape"&&t&&!t.hidden){t.hidden=true;e.stopImmediatePropagation()}},true);
 const A={
+  coach(){if(window.TempoCoach)TempoCoach.open(coachCtx())},
+  "coach-stop"(){const P=S.settings.coachPlan,prev=S.settings.coachPrev;if(!P)return;
+    sheet(`<div class="h2">Supprimer « ${esc(P.title)} » ?</div><div class="muted small">Votre historique, vos records et vos mesures sont conservés dans tous les cas.</div>
+      <div class="stack">${prev&&prev.program&&prev.program.days&&prev.program.days.length?`<button class="btn primary" data-a="coach-stop-ok" data-v="restore">Revenir à mes séances d'avant (${prev.program.days.length} séance${prev.program.days.length>1?"s":""})</button>`:""}
+      <button class="btn${prev&&prev.program&&prev.program.days&&prev.program.days.length?"":" primary"}" data-a="coach-stop-ok" data-v="keep">Garder les séances, arrêter le suivi du plan</button>
+      <button class="btn" data-a="coach-stop-ok" data-v="clear">Tout effacer et repartir de zéro</button>
+      <button class="btn ghost" data-a="close">Annuler</button></div>`)},
+  "coach-stop-ok"(b){const v=b.dataset.v,prev=S.settings.coachPrev;
+    if(v==="restore"&&prev&&prev.program){S.program=prev.program;S.settings.goal=prev.goal||S.settings.goal;S.settings.rest=prev.rest||S.settings.rest;S.settings.tpl=prev.tpl||null}
+    else if(v==="clear"){S.program={days:[]};S.settings.tpl=null}
+    else S.settings.tpl=null;
+    delete S.settings.coachPlan;delete S.settings.coachPrev;saveProfile();closeSheet();render();
+    toast(v==="restore"?"Programme supprimé : vos séances d'avant sont de retour":v==="clear"?"Programme supprimé : ajoutez vos séances quand vous voulez":"Suivi du plan arrêté : vos séances restent dans le carnet")},
+  "coach-show"(){if(window.TempoCoach&&S.settings.coachPlan)TempoCoach.show(coachCtx(),S.settings.coachPlan)},
   metric(b){UI.metric=b.dataset.k;saveUI();softRender()},
   "prog-info"(){const id=UI.pick;const e=allExercises().find(x=>x.id===id)||{id,name:id};showExercise(e)},
   tab(b){UI.tab=b.dataset.k;UI.open=null;saveUI();render();const v=$("#view");v.classList.remove("swap");void v.offsetWidth;v.classList.add("swap");window.scrollTo({top:0,behavior:"smooth"})},
-  start(b){const d=dayById(b.dataset.id);if(!d)return;D={id:gid(),dayId:d.id,dayName:d.name,color:d.color,start:Date.now(),note:"",exercises:d.exercises.map(e=>newDraftEx(e))};saveDraft();render();window.scrollTo(0,0);wake();
+  start(b){const d=dayById(b.dataset.id);if(!d)return;D={id:gid(),dayId:d.id,dayName:d.name,color:d.color,start:Date.now(),note:"",exercises:d.exercises.map(e=>newDraftEx(e))};saveDraft();render();wake();
+    // on arrive directement sur la séance (titre et premier exercice), pas en haut de la page
+    requestAnimationFrame(()=>{const v=$("#view");if(v)window.scrollTo({top:Math.max(0,v.getBoundingClientRect().top+scrollY-120)})});
     if(!D.exercises.length&&(!MG||LV()==="conf"))setTimeout(()=>A["add-ex"](),250)},
   "start-suggest"(b){A.start(b);if(D&&!D.exercises.length)A.suggest()},
   suggest(){if(!D||!MG)return;const sg=MG.suggest(D.dayName,D.dayId,LV());D.exercises=sg.exercises.map(e=>newDraftEx(e));D.suggested=true;saveDraft();render();window.scrollTo(0,0);toast(sg.exercises.length+" exercices proposés : touchez un nom pour voir comment le faire",3800)},
@@ -1090,7 +1156,7 @@ const A={
     S.program=o.program;S.body=Array.isArray(o.body)?o.body:S.body;S.settings=Object.assign(S.settings,o.settings||{});
     const ids=new Set(S.sessions.map(s=>s.id));const add=(o.sessions||[]).filter(s=>s&&s.id&&!ids.has(s.id));
     S.sessions=sortSess(S.sessions.concat(add));saveProfile();add.forEach(saveSession);closeSheet();toast(add.length+" séances importées");render()},
-  "reset-prog"(){sheet(`<div class="h2">Vider mes séances ?</div><div class="muted">Vos séances redeviennent Push, Pull, Legs, Pecs / Dos et Épaules / Bras, sans exercices : vous les construirez au fil des séances. Votre historique est conservé.</div><div class="row"><button class="btn" data-a="close">Annuler</button><button class="btn danger" data-a="reset-ok">Vider</button></div>`)},
+  "reset-prog"(){sheet(`<div class="h2">Vider mes séances ?</div><div class="muted">Vos séances redeviennent Poussée, Tirage, Jambes, Pecs / Dos et Épaules / Bras, sans exercices : vous les construirez au fil des séances. Votre historique est conservé.</div><div class="row"><button class="btn" data-a="close">Annuler</button><button class="btn danger" data-a="reset-ok">Vider</button></div>`)},
   "reset-ok"(){S.program=DEFAULT_PROGRAM();saveProfile();closeSheet();render()}
 };
 function mv(b,dir){const d=S.program.days[+b.dataset.di],i=+b.dataset.xi,j=i+dir;if(j<0||j>=d.exercises.length)return;[d.exercises[i],d.exercises[j]]=[d.exercises[j],d.exercises[i]];UI.openDay=d.id;saveProfile();render()}
@@ -1115,6 +1181,8 @@ document.addEventListener("change",e=>{const t=e.target;if(!t.dataset)return;if(
 
 render();
 if(D)wake();
+// « Commencer la séance » depuis Aujourd'hui ou Programme : on lance la prochaine séance de la rotation
+if(location.hash==="#seance"){history.replaceState(null,"",location.pathname+location.search);if(!D){const n=suggestNext();if(n)(n.exercises.length||!MG||LV()==="conf"?A.start:A["start-suggest"])({dataset:{id:n.id}})}}
 if(MG&&!S.settings.onboarded&&!S.sessions.length&&!D)setTimeout(()=>{if(!S.settings.onboarded&&!S.sessions.length&&!D&&$("#sheet").hidden)onboard(1)},500);
 TempoStore.onStatus(s=>setSync({anon:"local",ok:"ok",saving:"saving",offline:"err",err:"err"}[s]||"local"));
 TempoStore.watch(LS,v=>{if(!v)return;const next={program:v.program||S.program,sessions:sortSess((v.sessions||[]).slice()),body:v.body||[],settings:Object.assign({rest:90,goal:5},v.settings||{})};if(stable(next)===stable({program:S.program,sessions:S.sessions,body:S.body,settings:S.settings}))return;Object.assign(S,next);softRender()});
