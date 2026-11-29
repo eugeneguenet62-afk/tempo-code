@@ -89,14 +89,17 @@ html .menu-btn { font-family: var(--mono); font-size: 12px; letter-spacing: .06e
 html .menu-btn:hover, html .menu-btn[aria-expanded="true"] { background: var(--field); border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
 html .menu-panel { background: #0b0c12; border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .9); }
 html .mp-head { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-/* Menu « Outils » : deux colonnes mêlant les sports, donc un titre neutre et une couleur par icône (celle de son sport) */
-html .mp-head::before { background: var(--line-strong); }
-@media (min-width: 761px) { html .mp-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } html .menu-panel { width: min(620px, calc(100vw - 32px)); } }
-html .menu-panel a[href="carnet.html"], html .menu-panel a[href="musculation.html"] { --c: var(--c-muscu); }
-html .menu-panel a[href="carnet-course.html"], html .menu-panel a[href="plan-entrainement.html"], html .menu-panel a[href="allure.html"] { --c: var(--c-course); }
-html .menu-panel a[href="multisport.html"], html .menu-panel a[href="zones-cardiaques.html"] { --c: var(--c-cardio); }
-html .menu-panel a[href="rugby.html"], html .menu-panel a[href="tests.html"] { --c: var(--c-velo); }
-html .menu-panel a[href="calories.html"] { --c: var(--c-food); }
+/* Menu « Outils » : rangé par sport. Chaque groupe a une seule couleur (celle du sport), et les groupes sont collés en deux colonnes. */
+html .mp-head::before { background: var(--c); }
+html .mp-head { color: var(--ink); }
+html .mp-col { padding: 4px 0 8px; }
+html .menu-panel .mp-col a { --c: inherit; } /* une seule couleur par groupe : celle du titre */
+@media (min-width: 761px) {
+  html .menu-panel { width: min(640px, calc(100vw - 32px)); }
+  html .mp-cols { display: block; columns: 2; column-gap: 14px; }
+  html .mp-col { break-inside: avoid; display: block; margin-bottom: 6px; }
+  html .mp-col a { display: grid; }
+}
 html .menu-panel a { border-radius: 10px; }
 html .menu-panel a:hover { background: var(--field); }
 html .mi, html .card-ic { border-radius: 9px !important; }
