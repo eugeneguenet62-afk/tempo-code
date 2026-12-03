@@ -1,6 +1,6 @@
 /* Tempo hors connexion : les pages et les fichiers de l'application sont gardés en cache.
    Les pages se mettent à jour dès que le réseau est là ; l'API (comptes, carnets) n'est jamais mise en cache. */
-const VERSION = "tempo-v34-debutant";
+const VERSION = "tempo-v35-retours";
 const CORE = [
   "./", "index.html", "allure.html", "plan-entrainement.html", "carnet-course.html", "musculation.html", "carnet.html",
   "zones-cardiaques.html", "calories.html", "compte.html", "confidentialite.html", "mentions-legales.html", "apropos.html", "multisport.html", "bienvenue.html", "programme.html", "progres.html", "404.html",

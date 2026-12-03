@@ -66,7 +66,7 @@
 
   /* ---------- Programme selon les réponses ---------- */
   function program(A) {
-    const lv = A.level, bonus = A.bonus || 0, wk = Math.max(1, Math.min(4, A.week || 1)), up = [0, 2, 3, 4][wk - 1], gym = A.place === "salle", run = A.goal === "courir" || A.place === "dehors";
+    const lv = A.level, bonus = A.bonus || 0, wk = Math.max(1, Math.min(4, A.week || 1)), up = [0, 2, 3, 4][wk - 1], gym = A.place === "salle", run = A.goal === "courir" || (A.place === "dehors" && A.goal !== "muscle" && A.goal !== "sport");
     const reps = (k, add = 0) => Object.assign({}, EX[k], EX[k].reps ? { reps: Math.max(4, EX[k].reps + (lv - 1) * 2 + add + bonus * 2 + up) } : {}, EX[k].sec && EX[k].sec <= 60 ? { sec: Math.max(10, EX[k].sec + (lv - 1) * 10 + bonus * 5 + up * 5) } : {});
     const sets = lv === 3 ? 4 : 3;
     const S = (title, list) => ({ title, items: list.map((x) => Object.assign({ sets: x.sec > 60 || x.intervals ? 1 : sets }, x)) });
@@ -81,7 +81,7 @@
       sessions = [
         S(lv === 1 ? "Premiers pas en courant" : "Course en alternance", [EX.warmrun, rw, EX.cool]),
         S("Renforcement du coureur", [EX.warm, ...renfo, reps("bridge"), EX.cool]),
-        S("Course en alternance", [EX.warmrun, Object.assign({}, rw, { rounds: rounds + 1, sub: `${rounds + 1} fois : ${runMin} min de course, ${walkMin} min de marche` }), EX.cool]),
+        S("Course en alternance", [EX.warmrun, Object.assign({}, rw, { rounds: rounds + 1, sub: `${rounds + 1} fois : ${mn(runSec)} de course, ${walkMin} min de marche` }), EX.cool]),
       ];
     } else if (gym) {
       const extra = A.goal === "poids" ? [reps("knees")] : [];
@@ -156,7 +156,8 @@
         <div class="bv-list">${LEVELS.map((l) => (st.goal === "courir" && l.id === 1 ? Object.assign({}, l, { d: "On part en douceur : marche et course alternées." }) : l)).map((l) => opt("level", l.id, st.level, `<span><span class="bv-lv">${[1, 2, 3].map((i) => `<i class="${i <= l.id ? "on" : ""}"></i>`).join("")}</span><b>${esc(l.t)}</b><small>${esc(l.d)}</small></span>`)).join("")}</div>
         <p class="bv-small bv-end">Pas de mauvaise réponse : Tempo s'ajuste après chaque séance.</p></section>`;
     } else if (s === 3) {
-      const places = st.goal === "courir" ? PLACES.slice().sort((a) => (a.id === "dehors" ? -1 : 1)) : PLACES;
+      const strong = st.goal === "muscle" || st.goal === "sport";
+      const places = (st.goal === "courir" ? PLACES.slice().sort((a) => (a.id === "dehors" ? -1 : 1)) : PLACES).map((p) => (p.id === "dehors" && strong ? Object.assign({}, p, { d: "Au parc, au poids du corps" }) : p));
       h = `<section class="bv-screen">${bar(3)}<h1 class="bv-h2">Combien de fois par semaine ?</h1>
         <div class="bv-per">${[2, 3, 4].map((n) => opt("per", n, st.per, `<b>${n}</b><small>fois</small>`)).join("")}</div>
         <p class="bv-small">Environ ${MIN[st.level || 1]} minutes par séance.</p>
@@ -168,7 +169,7 @@
       const plan = again && ACC.days ? [0, 1, 2, 3, 4, 5, 6].filter((o) => o === 0 || ACC.days.includes((new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay() + 6) % 7)) : plannedDays(st.per);
       const nextDays = plan.slice(1).map((o) => DAYS[new Date(now.getFullYear(), now.getMonth(), now.getDate() + o).getDay()]);
       const place = PLACES.find((p) => p.id === st.place);
-      const dose = (x) => (x.intervals ? `${x.rounds} × ${x.runSec % 60 ? Math.floor(x.runSec / 60) + " min " + (x.runSec % 60) : x.runSec / 60 + " min"} de course` : x.sec ? (x.sets > 1 ? `${x.sets} fois ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} fois ${x.reps}`);
+      const dose = (x) => (x.intervals ? `${x.rounds} × ${x.runSec % 60 ? Math.floor(x.runSec / 60) + " min " + (x.runSec % 60) : x.runSec / 60 + " min"} de course` : x.sec ? (x.sets > 1 ? `${x.sets} × ${x.sec} s` : x.sec >= 60 ? `${Math.round(x.sec / 60)} min` : `${x.sec} s`) : `${x.sets} × ${x.reps}`);
       h = `<section class="bv-screen bv-ready">
         <div class="bv-date">${esc(now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "short" }))}</div>
         <h1 class="bv-h2">${again ? "Votre séance du jour." : "Votre programme est prêt."}</h1>
@@ -268,7 +269,7 @@
       btn = R.phase === "ready" ? `<button type="button" class="bv-cta" data-b="timer">Démarrer</button>` : `<button type="button" class="bv-cta ghost" data-b="timer-done">C'est fait</button>`;
       if (x.sets > 1 && R.phase === "ready") links = `<button type="button" class="bv-link" data-b="easier">Trop dur ? Tenez ${Math.max(10, Math.round(x.sec * 0.6))} s</button>`;
     } else {
-      body = `<div class="bv-set"><span class="bv-eyebrow">Série ${R.set} sur ${x.sets}</span><b>${target} fois${x.kg ? " · charge légère" : ""}</b>${dots(x)}</div>`;
+      body = `<div class="bv-set"><span class="bv-eyebrow">Série ${R.set} sur ${x.sets}</span><b>${target} répétitions${x.kg ? " · charge légère" : ""}</b>${dots(x)}</div>`;
       btn = `<button type="button" class="bv-cta" data-b="set-done">Série terminée</button>`;
       links = `<button type="button" class="bv-link" data-b="easier">Trop dur ? Faites-en ${Math.max(3, Math.round(target * 0.6))}</button>`;
     }
@@ -280,8 +281,8 @@
       <h1 class="bv-h2">${esc(x.n)}</h1>
       <p class="bv-lead">${esc(x.how)}</p>
       ${howOpen ? `<div class="bv-how">${x.mu ? `<p><b>Muscles travaillés</b> : ${esc(x.mu)}${x.mu2 ? ", et un peu " + esc(x.mu2.toLowerCase()) : ""}. Ils apparaissent en rouge sur l'animation.</p>` : ""}<p><b>Le bon rythme</b> : lent et contrôlé, en soufflant pendant l'effort. Arrêtez si vous avez mal (une gêne articulaire n'est pas normale).</p>${x.easy ? `<p><b>Plus facile</b> : ${esc(x.easy)}.</p>` : ""}</div>` : ""}
-      ${body}
-      <div class="bv-foot">${btn}<div class="bv-links">${links}<button type="button" class="bv-link" data-b="how">${howOpen ? "Masquer les conseils" : "Voir comment faire"}</button><button type="button" class="bv-link" data-b="next-ex">Exercice suivant</button></div></div></section>`;
+      <div class="bv-dock">${body}
+      <div class="bv-foot">${btn}<div class="bv-links">${links}<button type="button" class="bv-link" data-b="how">${howOpen ? "Masquer les conseils" : "Voir comment faire"}</button><button type="button" class="bv-link" data-b="next-ex">Exercice suivant</button></div></div></div></section>`;
     const mv = x.intervals && R.phase === "timer" && R.runPhase === "walk" ? "walk" : x.px;
     const stageKey = mv + "|" + R.i;
     const old = $("#bv-stage");
