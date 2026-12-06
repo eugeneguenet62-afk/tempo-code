@@ -1,9 +1,10 @@
 // Construit labo.js : transpile chaque module TypeScript, puis les assemble
 // dans une seule fonction (aucune dépendance à télécharger).
-// Usage : node labo-src/build.cjs <chemin vers le paquet typescript>   (écrit site/labo.js)
+// Usage : npm run build:labo   (ou node labo-src/build.cjs [chemin vers le paquet typescript])   (écrit site/labo.js)
 const fs = require("fs");
 const path = require("path");
-const ts = require(process.argv[2] || "typescript");
+// TypeScript : chemin donné en argument, sinon celui installé par « npm install » à la racine du dépôt.
+const ts = (() => { if (process.argv[2]) return require(process.argv[2]); try { return require(require("path").join(__dirname, "..", "node_modules", "typescript")); } catch (_) { return require("typescript"); } })();
 const dir = __dirname;
 const order = ["pixel/canvas", "pixel/athlete", "pixel/moves", "pixel/food", "labo"];
 const varName = (m) => "M_" + m.replace(/\W/g, "_");

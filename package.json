@@ -1,0 +1,16 @@
+{
+  "name": "tempo",
+  "private": true,
+  "description": "Tempo (tempo-training.com) : outils de développement. Le site publié est le dossier site/ (aucune étape de compilation, sauf labo.js).",
+  "scripts": {
+    "serve": "node labo-src/serve.mjs 3140",
+    "build:labo": "node labo-src/build.cjs",
+    "test": "node tests/pages.cjs && node tests/parcours.cjs",
+    "test:pages": "node tests/pages.cjs",
+    "test:parcours": "node tests/parcours.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0",
+    "typescript": "^5.6.0"
+  }
+}

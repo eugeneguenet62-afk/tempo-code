@@ -15,8 +15,50 @@
 - Affichage simple (débutant) : classe `simple` sur `<html>` (posée par `semaine.js`), réglable dans Progrès.
 - `scripts/build.sh` réécrit `VERSION` dans `site/sw.js` à chaque mise en ligne ; la liste `CORE`
   est tenue à la main : y ajouter tout nouveau fichier du site.
-- Dans ce dépôt, `labo-src/` est à la racine (hors du dossier publié) : `node labo-src/build.cjs <chemin de typescript>`
-  écrit `site/labo.js`, et `node labo-src/serve.mjs 3140` sert `site/` en local.
+- Dans ce dépôt, `labo-src/` est à la racine (hors du dossier publié) : `npm run build:labo`
+  écrit `site/labo.js`, et `npm run serve` sert `site/` en local sur http://localhost:3140.
+
+## Circuit de travail (branches, aperçu, mise en ligne)
+
+- Dépôt privé `eugeneguenet62-afk/tempo`. Trois branches :
+  - `labo` : branche de travail. Chaque `git push` met à jour l'aperçu https://labo.tempo-2er.pages.dev ;
+  - `main` : le site officiel https://tempo-training.com (Cloudflare Pages le publie à chaque push) ;
+  - `dev` : copie de `main`, tenue identique.
+- On travaille sur `labo`, on vérifie, on pousse : Eugène teste l'aperçu. Quand il dit « publie » :
+  `git checkout main && git merge --ff-only labo && git push origin main && git push origin main:dev && git checkout labo`.
+- Dépôt public `tempo-code` (copie sans les contenus RepDB) : après une publication,
+  `sh scripts/export-public.sh ../tempo-code`, puis commit et push dans ce dépôt-là.
+- Installation une fois : `npm install` puis `npx playwright install chromium`.
+- Avant chaque push : `npm run serve` dans un terminal, puis `npm test` dans un autre
+  (`tests/pages.cjs` : 20 pages × téléphone / ordinateur / animations réduites, débordement, erreurs, 4 onglets ;
+  `tests/parcours.cjs` : questionnaire, séance guidée, profil, course, fin de cycle, rugby, séance oubliée).
+  Ajouter un test quand on ajoute un écran ou un parcours.
+- `labo.js` se reconstruit avec `npm run build:labo` après toute modification de `labo-src/`.
+- Tester toujours dans un navigateur **sans compte** (session privée) : une séance de test faite en étant connecté,
+  ou faite sans compte juste avant de se connecter, part dans le vrai compte d'Eugène.
+
+## Données (clés de stockage, via `TempoStore`)
+
+- `carnet-fonte-v1` : musculation `{ program.days[], sessions[], body[], settings }` ; `settings.accueil` = réponses
+  et progression du parcours d'accueil `{ goal, level, per, place, run, days, seq, n, bonus, start }`.
+- `carnet-fonte-draft` : séance de muscu en cours. `tempo-course-v1` : sorties de course `{ sessions[{ date, dist, dur, type, note }] }`.
+- `tempo-multi-v1` : autres sports. `tempo-plan-v1` : plan de course suivi. `tempo-rugby-v1` : réglages rugby
+  (la semaine type est calculée par `TempoRugbyData.planDay`, dans `rugby-data.js`). `tempo-profile-v1` : profil.
+- Sans compte, tout reste dans le navigateur le temps de la visite ; avec un compte, `store.js` synchronise (Firebase).
+
+## Sécurité et licences
+
+- La clé de l'IA (`ANTHROPIC_API_KEY`) vit seulement dans les secrets Cloudflare : jamais dans le code, un commit ou un message.
+  Elle sert à `functions/api/repas.js` (photo d'assiette) et `functions/api/programme.js` (programme sur mesure).
+- Licence RepDB : citer « Exercise data by RepDB » (pages Mentions légales, Confidentialité, À propos) ;
+  ne jamais publier `site/img/ex` ni `site/guides.js` dans le dépôt public.
+- Ne jamais créer de compte ni saisir de mot de passe à la place d'Eugène.
+
+## Restant à faire (côté Eugène)
+
+- Ajouter le secret `ANTHROPIC_API_KEY` dans Cloudflare Pages, puis redéployer et vérifier la photo de repas et le programme sur mesure.
+- Ajouter les domaines autorisés dans Firebase (tempo-training.com, labo.tempo-2er.pages.dev).
+- Désactiver le renouvellement automatique chez Swizzonic.
 
 # Direction artistique « Labo » de Tempo
 
@@ -36,7 +78,7 @@ Fond noir bleuté, traits fins, étiquettes en mono, chiffres en Geist Pixel, pe
   Éviter `!important`. Ranger chaque règle dans la partie commentée qui lui correspond
   (en-tête, onglets, panneaux, boutons, champs, feuilles, puis une partie par page).
 - Les classes propres à la couche commencent par `lb-`.
-- Après une modification de `labo-src/`, reconstruire : `node labo-src/build.cjs` (TypeScript en dépendance de dev).
+- Après une modification de `labo-src/`, reconstruire : `npm run build:labo` (TypeScript en dépendance de dev).
 - Quand `labo.css`, `labo.js` ou une police changent, changer `VERSION` dans `sw.js`.
 - Ne jamais recopier une page depuis le site en ligne : Cloudflare y injecte la balise d'audience
   et le brouillage des e-mails.
