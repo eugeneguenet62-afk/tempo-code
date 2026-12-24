@@ -6,7 +6,7 @@
    Adresse testée : BASE (par défaut http://127.0.0.1:3140). */
 const { chromium, devices } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:3140";
-const PAGES = ["index", "programme", "progres", "bienvenue", "carnet", "musculation", "carnet-course", "plan-entrainement", "allure", "zones-cardiaques", "tests", "rugby", "multisport", "nutrition", "calories", "compte", "apropos", "confidentialite", "mentions-legales", "404"];
+const PAGES = ["index", "programme", "progres", "bienvenue", "carnet", "musculation", "exercices-3d", "carnet-course", "plan-entrainement", "allure", "zones-cardiaques", "tests", "rugby", "multisport", "nutrition", "calories", "compte", "apropos", "confidentialite", "mentions-legales", "404"];
 const NO_NAV = new Set(["bienvenue"]); // parcours d'accueil : volontairement sans barre
 (async () => {
   const b = await chromium.launch();

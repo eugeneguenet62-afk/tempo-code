@@ -483,6 +483,7 @@
         <div class="mp-col" style="--c:var(--c-muscu)"><span class="mp-head">Musculation</span>
           <a href="carnet.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h11a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1z"/><path d="M5 18a2 2 0 0 1 2-2h11M9 8h6M9 11h4"/></svg></span><span><b>Carnet de musculation</b><small>Séances, exercices illustrés</small></span></a>
           <a href="musculation.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/></svg></span><span><b>Charges muscu</b><small>Charge max et disques sur la barre</small></span></a>
+          <a href="exercices-3d.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span><b>Exercices en 3D</b><small>172 mouvements animés</small></span></a>
         </div>
         <div class="mp-col" style="--c:var(--c-velo)"><span class="mp-head">Rugby et autres sports</span>
           <a href="rugby.html"><span class="mi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-35 12 12)"/><path d="M9.5 14.5l5-5M10 11l3 3"/></svg></span><span><b>Rugby</b><small>Semaine du match, technique</small></span></a>
@@ -510,7 +511,7 @@
   <div class="cf-intro">
     <span class="eyebrow">Musculation · suivi</span>
     <h1>Carnet de séances</h1>
-    <div class="links"><span class="sync" id="sync" data-s="local">Sans compte</span><a href="musculation.html">Calculer mes charges →</a></div>
+    <div class="links"><span class="sync" id="sync" data-s="local">Sans compte</span><a href="musculation.html">Calculer mes charges →</a><a href="exercices-3d.html">Exercices en 3D →</a></div>
   </div>
   <nav class="tabs" aria-label="Sections du carnet"><div class="in" id="tabs"></div></nav>
   <main id="view" aria-live="polite"></main>
@@ -523,7 +524,7 @@
   <div class="wrap foot-grid">
     <div class="foot-brand"><a class="brand" href="index.html"><img src="icons/logo.png" alt="" width="30" height="30">Tempo</a><p>Des outils gratuits pour préparer et suivre vos entraînements. Testez sans inscription. Avec un compte gratuit, vos séances sont gardées et vous les retrouvez sur tous vos appareils.</p></div>
     <nav aria-label="Tempo"><b>Tempo</b><a href="index.html">Aujourd'hui</a><a href="programme.html">Programme</a><a href="nutrition.html">Repas</a><a href="progres.html">Progrès</a><a href="bienvenue.html">Première séance guidée</a></nav>
-    <nav aria-label="Mes carnets"><b>Mes carnets</b><a href="carnet.html">Musculation</a><a href="carnet-course.html">Course à pied</a><a href="plan-entrainement.html">Plan de course</a><a href="multisport.html">Autres sports</a><a href="rugby.html">Rugby</a><a href="tests.html">Tests physiques</a></nav>
+    <nav aria-label="Mes carnets"><b>Mes carnets</b><a href="carnet.html">Musculation</a><a href="exercices-3d.html">Exercices en 3D</a><a href="carnet-course.html">Course à pied</a><a href="plan-entrainement.html">Plan de course</a><a href="multisport.html">Autres sports</a><a href="rugby.html">Rugby</a><a href="tests.html">Tests physiques</a></nav>
     <nav aria-label="Calculateurs"><b>Calculateurs</b><a href="allure.html">Allure de course</a><a href="musculation.html">Charges muscu</a><a href="zones-cardiaques.html">Zones cardiaques</a><a href="calories.html">Calories</a></nav>
   </div>
   <div class="wrap foot-legal"><span>© 2026 Tempo</span><span>Résultats indicatifs, sans valeur médicale.</span><span><a href="compte.html">Compte</a> · <a href="confidentialite.html">Confidentialité</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="apropos.html">À propos</a></span><span>Illustrations : <a href="https://repdb.co" target="_blank" rel="noopener">Données d'exercices : RepDB</a></span></div>
@@ -985,6 +986,10 @@ function timedCoach(e,lp){const sets=lp&&lp.sets.filter(x=>x.sec!=null);
   const goal=top+5;return{kind:"keep",title:`Objectif du jour : ${durS(goal)}${kg?" avec "+fmt(kg,2)+" kg":""}`,msg:`La dernière fois : ${durS(top)} au mieux. Tenez environ 5 secondes de plus, sans sacrifier la posture.`}}
 const lastOfDay=id=>S.sessions.find(x=>x.dayId===id&&(x.exercises||[]).length)||null;
 const allExercises=()=>{const m=new Map();S.program.days.forEach(d=>d.exercises.forEach(e=>{if(!m.has(e.id))m.set(e.id,Object.assign({},exInfo(e)||{},e))}));LIBX.list.forEach(e=>{if(!m.has(e.id))m.set(e.id,e)});return[...m.values()]};
+/* Mouvement en 3D dans la fiche : chargé seulement quand on le demande, puis montré d'office dans les fiches suivantes de la visite */
+let vu3D=false;
+function show3D(box){vu3D=true;const panel=box.closest(".panel"),x=document.createElement("div");box.replaceChildren(x);panel.classList.add("is-3d");
+  import("./3d/visionneuse.js").then(m=>m.monter(x,box.dataset.id)).then(()=>{if(x.dataset.erreur){vu3D=false;panel.classList.remove("is-3d")}}).catch(()=>{vu3D=false;panel.classList.remove("is-3d");box.textContent="La 3D n'a pas pu se charger. Vérifiez votre connexion, puis rouvrez la fiche."})}
 /* Fiche d'un exercice : animation du mouvement, muscles travaillés, conseils, historique */
 function showExercise(e,onAdd,onBack){
   const i=Object.assign({},exInfo(e)||{},{name:e.name,muscle:e.muscle||((exInfo(e)||{}).muscle)});
@@ -993,6 +998,7 @@ function showExercise(e,onAdd,onBack){
   sheet(`<div class="xf-top">${onBack?`<button class="iconbtn" id="xf-back" aria-label="Retour à la liste">${I.down.replace('M6 9l6 6 6-6','M15 6l-6 6 6 6')}</button>`:""}<div class="h2" style="flex:1">${esc(i.name)}</div><button class="iconbtn" data-a="close" aria-label="Fermer">${I.x}</button></div>
     <div class="xf-chips"><span class="xf-m1">${esc(i.muscle||"")}</span>${String(i.sec||"").split(/,\s*/).filter(Boolean).map(m=>`<span class="xf-m2">${esc(m)}</span>`).join("")}</div>
     ${i.img&&i.img.length?`<figure class="xf-photo${i.img.length>1?" anim":""}"><img src="${esc(i.img[0])}" alt="${esc(i.name)} : position de départ">${i.img[1]?`<img class="b" src="${esc(i.img[1])}" alt="${esc(i.name)} : position d'arrivée">`:""}${i.img.length>1?`<figcaption><span class="s1">1 · Départ</span><span class="s2">2 · Arrivée</span></figcaption>`:""}</figure>`:IL?`<div class="xf-anim">${IL.move(i)}</div>`:""}
+    ${i.id&&LIBX.byId(i.id)?`<div class="xf-3d" data-id="${esc(i.id)}"><button type="button" class="btn" id="xf-3d-go">Voir en 3D</button></div>`:""}
     ${IL?`<div class="xf-map">${IL.muscles(i)}<div class="xf-legend"><span><i class="l1"></i>Muscle principal</span>${i.sec?`<span><i class="l2"></i>Muscles secondaires</span>`:""}</div></div>`:""}
     ${(()=>{const g=(window.TempoGuide||{})[i.name];
       if(!g)return i.tip?`<div class="xf-tip"><b>Comment faire</b>${esc(i.tip)}</div>`:"";
@@ -1003,6 +1009,7 @@ function showExercise(e,onAdd,onBack){
     <div class="xf-grid">${row("Matériel",i.equip)}${MG&&i.id?`<div class="xf-row"><span>Niveau</span><b><span class="lvl lvl${MG.level(i)}">${MG.LEVEL_LABEL[MG.level(i)]}</span></b></div>`:""}${i.type?`<div class="xf-row"><span>Type ${Tq(i.type==="Poly"?"poly":"iso")}</span><b>${i.type==="Poly"?"Polyarticulaire (plusieurs articulations)":"Isolation (un muscle ciblé)"}</b></div>`:""}${MG&&i.id?(d=>`<div class="xf-row"><span>Pour votre niveau ${Tq("fourchette")}</span><b>${d.sets} séries de ${esc(d.reps)}</b></div>`)(MG.dose(i,LV())):row("Répétitions conseillées",i.reps)}${row("Votre record",best.set?setStr(best.set)+(best.set.sec!=null?"":" kg"):"")}${row("Dernière fois",lp?lp.sets.map(setStr).join(" · "):"")}</div>
     ${onAdd?`<button class="btn primary" id="xf-add">Ajouter cet exercice</button>`:""}`);
   if(onAdd)$("#xf-add").addEventListener("click",()=>onAdd(e));
+  const go3=$("#xf-3d-go");if(go3){go3.addEventListener("click",()=>show3D(go3.parentNode));if(vu3D)show3D(go3.parentNode)}
   if(onBack)$("#xf-back").addEventListener("click",onBack);
 }
 

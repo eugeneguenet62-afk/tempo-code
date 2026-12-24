@@ -1,0 +1,29 @@
+/* Scène : lumière, sol, caméra qui cadre toute seule, lecture d'un exercice. */
+import { T, V, pose, duree } from "./moteur.js";
+import { OUTILS } from "./materiel.js";
+export class Scene {
+  constructor(canvas, athlete, { dpr = Math.min(2, devicePixelRatio || 1), ombre = 2048 } = {}) {
+    this.ath = athlete; const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(dpr); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    const s = this.s = new T.Scene(); s.add(athlete.objet); this.cam = new T.PerspectiveCamera(26, 1, .1, 60); this.az = 35; this.el = 8; this.zoom = 1;
+    const env = new T.Scene(), pan = (c, i, p, t) => { const m = new T.Mesh(new T.PlaneGeometry(...t), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(i), side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); env.add(m); }; env.background = new T.Color(0x14161d); pan(0xfff1e2, 7, [3, 4, 4], [3, 3]); pan(0xbcd0ff, 4, [-5, 2, 1], [2, 5]); pan(0xffffff, 3.5, [0, 5, -3], [5, 1.5]); pan(0x3a3530, 1, [0, -4, 0], [9, 9]);
+    const pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(env, .04).texture; s.environmentIntensity = .62;
+    const k = this.cle = new T.DirectionalLight(0xfff0e0, 2.7); k.castShadow = true; k.shadow.mapSize.set(ombre, ombre); Object.assign(k.shadow.camera, { left: -1.7, right: 1.7, top: 1.9, bottom: -1.9, near: .5, far: 9 }); k.shadow.bias = -.0004; k.shadow.normalBias = .012; k.shadow.radius = 4; s.add(k, k.target);
+    const c = this.contre = new T.DirectionalLight(0xb9ccff, 2.0), f = this.face = new T.DirectionalLight(0xffffff, .55); s.add(c, c.target, f, f.target);
+    const tex = (() => { const q = document.createElement("canvas"); q.width = q.height = 256; const g = q.getContext("2d"), d = g.createRadialGradient(128, 128, 10, 128, 128, 126); d.addColorStop(0, "#fff"); d.addColorStop(.25, "#c8c8c8"); d.addColorStop(.6, "#3c3c3c"); d.addColorStop(1, "#000"); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.fillStyle = d; g.fillRect(0, 0, 256, 256); return new T.CanvasTexture(q); })();
+    const sol = this.sol = new T.Mesh(new T.CircleGeometry(2.6, 64), new T.MeshStandardMaterial({ color: 0x20232d, roughness: .95, transparent: true, alphaMap: tex, envMapIntensity: .5 })); tex.colorSpace = T.NoColorSpace; sol.material.map = null; sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; s.add(sol); this.outils = new T.Group(); s.add(this.outils);
+  }
+  taille(w, h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.w = w; this.h = h; }
+  charger(ex) {
+    this.ex = ex; this.outils.traverse((o) => o.geometry?.dispose()); this.outils.clear(); this.kit = (ex.mat || []).map(([n, o = {}]) => { if (!OUTILS[n]) throw new Error("matériel inconnu : " + n); const x = OUTILS[n](o); x.o.userData.libre = o.libre; this.outils.add(x.o); return x; });
+    this.ath.muscles(ex.prim || [], ex.sec || []); this.D = duree(ex); const [a, e] = ex.cam || [38, 8]; this.az = a; this.el = e; this.zoom = 1; this.cadre = []; this.erreurs = new Set(); let sy = Infinity;
+    for (let i = 0; i < 16; i++) { const s = this.ath.sq.resous(pose(ex, this.D * i / 16)), J = s.J; s.err.forEach((x) => this.erreurs.add(x)); for (const n of ["tete", "bassin", "mainL", "mainR", "coudeL", "coudeR", "genouL", "genouR", "chevilleL", "chevilleR", "boutL", "boutR", "epauleL", "epauleR"]) this.cadre.push([J[n].clone(), n === "tete" ? .17 : n[0] === "m" ? .12 : n[0] === "b" && n !== "bassin" ? .14 : .10]); sy = Math.min(sy, J.boutL.y, J.boutR.y); this.kit.forEach((k) => { k.maj(J, this.D * i / 16); }); this.outils.updateMatrixWorld(true); if (i % 2 === 0) this.outils.traverse((o) => { if (!o.isMesh || o.userData.libre || !o.geometry.attributes.position) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, c = [b.min, b.max]; for (let n = 0; n < 8; n++) this.cadre.push([new T.Vector3(c[n & 1].x, c[n >> 1 & 1].y, c[n >> 2].z).applyMatrix4(o.matrixWorld), .0]); }); }
+    for (const p of ex.vu || []) this.cadre.push([V(p), .02]);
+  }
+  camera() {
+    const a = this.az * Math.PI / 180, e = this.el * Math.PI / 180, d = new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), rt = new T.Vector3(Math.cos(a), 0, -Math.sin(a)), up = new T.Vector3().crossVectors(d, rt); let x0 = 9, x1 = -9, y0 = 9, y1 = -9, z1 = -9;
+    for (const [p, r] of this.cadre) { const x = p.dot(rt), y = p.dot(up), z = p.dot(d); x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); z1 = Math.max(z1, z); }
+    const t = Math.tan(this.cam.fov * Math.PI / 360), m0 = this.marge || { h: 0, b: 0, g: 0 }, uw = Math.max(.35, 1 - m0.g / this.w), uh = Math.max(.5, 1 - (m0.h + m0.b) / this.h), D = Math.max((y1 - y0) / 2 / t / uh, (x1 - x0) / 2 / t / this.cam.aspect / uw) * 1.11 / this.zoom + Math.max(0, z1) * .4, u = 2 * t * D / this.h, c = rt.clone().multiplyScalar((x0 + x1) / 2 - m0.g / 2 * u).addScaledVector(up, (y0 + y1) / 2 - (m0.b - m0.h) / 2 * u); this.cam.position.copy(c).addScaledVector(d, D); this.cam.lookAt(c); this.cam.near = .1;
+    const m = this.ath.sq.J.bassin, L = (l, az, h, r) => { const w = (this.az + az) * Math.PI / 180; l.target.position.set(m.x, .8, m.z); l.position.set(m.x + Math.sin(w) * r, h, m.z + Math.cos(w) * r); }; L(this.cle, 48, 4.0, 2.7); L(this.contre, -140, 2.6, 3.2); L(this.face, -30, 1.4, 4);
+  }
+  dessine(time) { const P = pose(this.ex, time), s = this.ath.poser(P); this.kit.forEach((k) => k.maj(s.J, time)); this.camera(); this.sol.position.set(s.J.bassin.x * .0, 0, 0); this.sol.visible = this.el > -4; this.r.render(this.s, this.cam); return s; }
+}

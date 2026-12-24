@@ -1,12 +1,14 @@
 /* Tempo hors connexion : les pages et les fichiers de l'application sont gardés en cache.
    Les pages se mettent à jour dès que le réseau est là ; l'API (comptes, carnets) n'est jamais mise en cache. */
-const VERSION = "tempo-v35-retours";
+const VERSION = "tempo-v36-3d";
 const CORE = [
   "./", "index.html", "allure.html", "plan-entrainement.html", "carnet-course.html", "musculation.html", "carnet.html",
   "zones-cardiaques.html", "calories.html", "compte.html", "confidentialite.html", "mentions-legales.html", "apropos.html", "multisport.html", "bienvenue.html", "programme.html", "progres.html", "404.html",
-  "style.css", "journal.css", "labo.css", "labo.js", "vendor/lenis.min.js", "app.js", "journal.js", "kcal.js", "exercices.js", "illustrations.js", "guides.js", "muscu-guide.js", "coach.js", "bienvenue.js", "semaine.js", "programme.js", "progres.js", "share.js", "gpx.js", "sport-icons.js", "sports.js", "charge.js", "multisport.js", "demo.js", "tour.js", "forme.js", "bilan.js", "rappels.js", "import.js", "tests.html", "tests.js", "rugby.html", "rugby.js", "rugby-data.js", "nutrition.html", "nutrition.js", "foods-ciqual.json", "fx.js", "store.js", "firebase-config.js",
+  "style.css", "journal.css", "labo.css", "labo.js", "vendor/lenis.min.js", "app.js", "journal.js", "kcal.js", "exercices.js", "illustrations.js", "guides.js", "muscu-guide.js", "coach.js", "bienvenue.js", "semaine.js", "programme.js", "progres.js", "share.js", "gpx.js", "sport-icons.js", "sports.js", "charge.js", "multisport.js", "demo.js", "tour.js", "forme.js", "bilan.js", "rappels.js", "import.js", "tests.html", "tests.js", "exercices-3d.html", "exercices-3d.js", "3d/visionneuse.js", "3d/moteur.js", "3d/scene.js", "3d/materiel.js", "3d/outils-exos.js", "3d/exos.js", "3d/exos-haut.js", "3d/exos-bras.js", "3d/exos-bas.js", "rugby.html", "rugby.js", "rugby-data.js", "nutrition.html", "nutrition.js", "foods-ciqual.json", "fx.js", "store.js", "firebase-config.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/favicon-48.png", "icons/favicon-32.png", "icons/logo.png", "favicon.ico", "fonts/geist-latin.woff2", "fonts/geist-latin-ext.woff2", "fonts/geist-mono-latin.woff2", "fonts/geist-pixel-latin.woff2", "fonts/unbounded-latin-600-normal.woff2", "fonts/unbounded-latin-800-normal.woff2", "fonts/manrope-latin-400-normal.woff2", "fonts/manrope-latin-600-normal.woff2", "fonts/manrope-latin-800-normal.woff2", "img/home/running-main.webp", "img/home/squat-peak.webp",
 ];
+
+// Volontairement hors de CORE (lourds, gardés à la première utilisation) : vendor/three.module.min.js, 3d/athlete.json, 3d/athlete.bin.gz
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

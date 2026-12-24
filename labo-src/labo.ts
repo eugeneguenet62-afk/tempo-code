@@ -13,6 +13,7 @@ const byPage: Record<string, Kind> = {
   "index.html": "squat",
   "carnet.html": "deadlift",
   "musculation.html": "bench",
+  "exercices-3d.html": "squat",
   "carnet-course.html": "run",
   "plan-entrainement.html": "run",
   "allure.html": "run",

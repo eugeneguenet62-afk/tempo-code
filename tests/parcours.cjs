@@ -3,6 +3,7 @@
    2. Coureur : la séance est notée dans le carnet de course, avec une distance estimée.
    3. Fin de cycle (4 semaines) : « Passer au niveau au-dessus » monte bien le niveau.
    4. Rugby : la semaine de la page Programme reprend celle de la page Rugby ; séance oubliée signalée.
+   5. Exercices en 3D : la page suit l'exercice choisi ; la fiche du carnet passe en 3D (ou l'explique si l'appareil ne peut pas).
    Usage : npm run serve (dans un autre terminal), puis npm run test:parcours */
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:3140";
@@ -88,7 +89,22 @@ const noOverflow = async (p, where) => { const [a, b] = await p.evaluate(() => [
   check(!!(await p.$(".stale")), "la séance oubliée depuis 5 jours n'est pas signalée");
   await p.context().close();
 
+  // 5. Exercices en 3D
+  const pret = (sel) => p.waitForSelector(`${sel} canvas, ${sel}[data-erreur]`, { timeout: 60000 }).catch(() => bad.push(`3D : rien ne s'affiche dans ${sel}`));
+  p = await newPage(b);
+  await p.goto(`${BASE}/exercices-3d#curl-barre`); await pret("#x3-vue");
+  check((await p.textContent("#x3-nom")) === "Curl barre", "la page 3D n'ouvre pas l'exercice de l'adresse");
+  await p.fill("#x3-q", "souleve roumain"); await p.click("#x3-noms button >> nth=0");
+  check(/roumain/.test(await p.textContent("#x3-nom")) && /#souleve-de-terre-roumain/.test(p.url()), "la recherche de la page 3D ne change pas d'exercice");
+  await noOverflow(p, "exercices en 3D");
+  await p.goto(`${BASE}/carnet#programme`, { waitUntil: "networkidle" });
+  if (await p.isVisible("#sheet [data-a=close]")) await p.click("#sheet [data-a=close] >> nth=0");
+  await p.evaluate(() => document.querySelectorAll("#view details").forEach((d) => { d.open = true; }));
+  await p.click("[data-a=pex-add] >> nth=0"); await p.fill("#xp-q", "crunch"); await p.click(".xp-open >> nth=0");
+  await p.click("#xf-3d-go"); await pret(".xf-3d > div");
+  await p.context().close();
+
   await b.close();
   if (bad.length) { console.log("Problèmes :\n- " + bad.join("\n- ")); process.exit(1); }
-  console.log("OK : parcours débutant, coureur, fin de cycle, rugby et séance oubliée.");
+  console.log("OK : parcours débutant, coureur, fin de cycle, rugby, séance oubliée et exercices en 3D.");
 })();

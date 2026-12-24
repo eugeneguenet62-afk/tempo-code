@@ -18,6 +18,18 @@
 - Dans ce dépôt, `labo-src/` est à la racine (hors du dossier publié) : `npm run build:labo`
   écrit `site/labo.js`, et `npm run serve` sert `site/` en local sur http://localhost:3140.
 
+## Exercices en 3D
+
+- Page `site/exercices-3d.html` et bouton « Voir en 3D » de la fiche d'un exercice (`show3D` dans `carnet.html`) : même
+  visionneuse, `site/3d/visionneuse.js`, chargée seulement quand on la demande (environ 1,6 Mo). Une seule scène par page.
+- Un mouvement = quelques poses clés dans `site/3d/exos-haut.js` (pecs, dos, trapèzes), `exos-bras.js` (épaules, bras, abdos,
+  lombaires) ou `exos-bas.js` (jambes, corps entier), rangées par identifiant de `exercices.js`. `moteur.js` calcule bras et jambes
+  à partir des mains et des pieds ; `materiel.js` dessine barres, bancs, poulies et machines ; `scene.js` cadre et éclaire.
+  Repère en mètres : y vers le haut, l'athlète regarde vers +z, sa gauche est du côté +x.
+- Ajouter un exercice à `exercices.js` = lui donner aussi son mouvement ; `npm run test:3d` signale les manquants et les gestes impossibles.
+- Le personnage (`athlete.json`, `athlete.bin.gz`) est fabriqué par les scripts Python de `trois-d/` à partir du corps MakeHuman (CC0) :
+  voir `trois-d/LISEZMOI.md`. Rouge = muscle principal, orange = muscles en aide.
+
 ## Circuit de travail (branches, aperçu, mise en ligne)
 
 - Dépôt privé `eugeneguenet62-afk/tempo`. Trois branches :
@@ -30,8 +42,8 @@
   `sh scripts/export-public.sh ../tempo-code`, puis commit et push dans ce dépôt-là.
 - Installation une fois : `npm install` puis `npx playwright install chromium`.
 - Avant chaque push : `npm run serve` dans un terminal, puis `npm test` dans un autre
-  (`tests/pages.cjs` : 20 pages × téléphone / ordinateur / animations réduites, débordement, erreurs, 4 onglets ;
-  `tests/parcours.cjs` : questionnaire, séance guidée, profil, course, fin de cycle, rugby, séance oubliée).
+  (`tests/pages.cjs` : 21 pages × téléphone / ordinateur / animations réduites, débordement, erreurs, 4 onglets ;
+  `tests/parcours.cjs` : questionnaire, séance guidée, profil, course, fin de cycle, rugby, séance oubliée, exercices en 3D).
   Ajouter un test quand on ajoute un écran ou un parcours.
 - `labo.js` se reconstruit avec `npm run build:labo` après toute modification de `labo-src/`.
 - Tester toujours dans un navigateur **sans compte** (session privée) : une séance de test faite en étant connecté,
